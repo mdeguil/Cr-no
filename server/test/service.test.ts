@@ -224,9 +224,18 @@ describe('corrections issues de la relecture (T-09)', () => {
     expect(code(() => svc.setUserRole(BOB, BOB, 'student'))).toBe('own_role');
     expect(svc.listUsers().filter((u) => u.role === 'manager')).toHaveLength(1);
   });
-  it('createResource : seule la contrainte UNIQUE devient duplicate_resource', () => {
+  it('createResource : une erreur SQL autre que UNIQUE remonte telle quelle, sans devenir une erreur métier', () => {
+    // Sans la table resources, l'INSERT échoue avec « no such table » (pas une violation UNIQUE).
     db.exec('DROP TABLE reservations; DROP TABLE history; DROP TABLE resources');
-    expect(code(() => svc.createResource(DURAND, { name: 'X', kind: 'room', requires_validation: false, teacher_only: false }))).not.toBe('duplicate_resource');
+    let error: unknown = null;
+    try {
+      svc.createResource(DURAND, { name: 'X', kind: 'room', requires_validation: false, teacher_only: false });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(Error); // une erreur est bien levée
+    expect(error).not.toBeInstanceOf(RuleError); // et elle n'a pas été déguisée en erreur métier
+    expect((error as Error).message).toMatch(/no such table/);
   });
   it('une demande en attente dont le créneau a commencé ne peut plus être validée, mais peut être refusée', () => {
     const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));

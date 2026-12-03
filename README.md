@@ -6,9 +6,23 @@ Application de réservation par créneaux avec trois rôles (étudiant, enseigna
 - Node.js **24** ou plus (utilise le module intégré `node:sqlite`, aucune base à installer).
 
 ## Installation
-```powershell
-npm install
-```
+1. Installer les dépendances :
+   ```powershell
+   npm install
+   ```
+2. Créer le fichier de configuration local (jamais commité) :
+   ```powershell
+   Copy-Item server/.env.example server/.env
+   ```
+3. Dans `server/.env`, remplacer `JWT_SECRET=a-remplacer` par une clé aléatoire d'au moins 32 caractères.
+   Tant que la valeur d'exemple reste, le serveur refuse de démarrer. Pour générer une clé :
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+`server/.env` contient aussi `SEED_DEMO=1`, **indispensable pour se connecter avec les comptes de démonstration** :
+sans lui, ces comptes n'ont pas de mot de passe et le serveur prévient au démarrage « Aucun compte ne peut se connecter ».
+Ne jamais l'activer en production.
 
 ## Lancement
 Dans deux terminaux :
@@ -20,11 +34,19 @@ npm run dev:client
 ```
 Ouvrir http://localhost:5173. L'API écoute sur http://localhost:3001 (le front y accède via le proxy Vite).
 
-La base `server/reservations.db` est créée au premier lancement avec des données de démonstration :
-Alice et Bob (étudiants), Mme Martin (enseignante), M. Durand (gestionnaire), et quatre ressources.
-Supprimer ce fichier remet la démo à zéro. Variables facultatives : `PORT`, `DB_PATH`, et dans `server/.env` (copie de `server/.env.example`) `JWT_SECRET` et `SEED_DEMO=1`, sans lequel les comptes de démonstration n'ont pas de mot de passe.
+La base `server/reservations.db` est créée au premier lancement avec des données de démonstration (quatre comptes,
+quatre ressources). Pour remettre la démo à zéro : arrêter le serveur, supprimer `server/reservations.db`,
+`reservations.db-shm` et `reservations.db-wal`, puis relancer. Variables facultatives : `PORT` (3001), `DB_PATH`.
 
-**Comptes de test, scénarios de recette et appels à l'API : voir [TESTS.md](TESTS.md).**
+## Comptes de démonstration
+| Identifiant | Nom | Rôle |
+|---|---|---|
+| `alice` | Alice (étudiante) | Étudiant·e : 2 réservations actives au plus |
+| `bob` | Bob (étudiant) | Étudiant·e |
+| `martin` | Mme Martin (enseignante) | Enseignant·e : 5 réservations actives, salles de TP |
+| `durand` | M. Durand (gestionnaire) | Gestionnaire : valide, gère ressources et rôles, ne réserve pas |
+
+**Les mots de passe (fictifs), les scénarios de recette et les appels à l'API sont dans [TESTS.md](TESTS.md).**
 
 ## Authentification
 - Connexion par identifiant et mot de passe (`POST /api/auth/login`), qui renvoie un **jeton JWT** signé HS256 (bibliothèque `jose`), valable 2 h.
@@ -33,6 +55,27 @@ Supprimer ce fichier remet la démo à zéro. Variables facultatives : `PORT`, `
 - Mots de passe hachés avec scrypt (`node:crypto`), un sel par compte, comparaison en temps constant. Même message d'erreur pour un compte inconnu et un mauvais mot de passe.
 - Les comptes et rôles déjà présents en base sont conservés : la table `users` est migrée en place (ajout de `login` et `password_hash`).
 - Côté navigateur, le jeton est gardé en `sessionStorage` (effacé à la fermeture de l'onglet) ; un 401 ramène à l'écran de connexion.
+
+## API
+Toutes les routes sauf la connexion exigent `Authorization: Bearer <jeton>`. Dates en ISO 8601 **avec fuseau**.
+Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`.
+
+| Méthode et route | Qui | Rôle |
+|---|---|---|
+| `POST /api/auth/login` | public | `{ login, password }` → `{ token, user, expiresIn }` |
+| `GET /api/me` | tous | Profil, quota et nombre de réservations actives |
+| `GET /api/resources` | tous | Liste des ressources |
+| `GET /api/resources/:id/busy?from=&to=` | tous | Créneaux occupés (8 jours au plus), sans l'identité des autres |
+| `POST /api/resources` | gestionnaire | Créer une ressource |
+| `GET /api/reservations` | tous | Ses réservations ; toutes pour le gestionnaire |
+| `POST /api/reservations` | étudiant, enseignant | `{ resourceId, start, end }` → réservation confirmée ou en attente |
+| `POST /api/reservations/:id/approve` | gestionnaire | Valider une demande en attente |
+| `POST /api/reservations/:id/reject` | gestionnaire | Refuser, `{ reason }` facultatif |
+| `POST /api/reservations/:id/cancel` | demandeur | Annuler jusqu'à 24 h avant le début |
+| `GET /api/reservations/export.csv` | tous | Export CSV (mêmes réservations que la liste) |
+| `GET /api/history` | gestionnaire | Historique complet, non modifiable |
+| `GET /api/users` | gestionnaire | Liste des comptes (jamais le hash du mot de passe) |
+| `PUT /api/users/:id/role` | gestionnaire | `{ role }`, sauf sur son propre compte |
 
 ## Tests
 ```powershell
@@ -83,4 +126,20 @@ client/src/Timeline.tsx      réglette horaire des créneaux occupés
 client/src/time.ts           heures locales → ISO avec fuseau, formats
 client/src/ui.tsx            boutons, statuts, messages, confirmation
 ```
-Voir aussi `TESTS.md` (comptes et scénarios de test), `AGENTS.md` (instructions IA), `CARNET.md` (carnet de bord), `NOTE.md` (état du projet).
+## Limites connues
+- Pas de limitation des tentatives de connexion, et le hachage scrypt est synchrone : une rafale de connexions ralentit le serveur.
+- Pas de révocation côté serveur : se déconnecter efface le jeton du navigateur, un jeton copié reste valable jusqu'à son expiration (2 h).
+- Pas de création de compte ni de changement de mot de passe depuis l'interface.
+- Les composants React ne sont pas testés automatiquement ; les scénarios de `TESTS.md` servent de recette.
+- `node:sqlite` est encore expérimental dans Node 24 (avertissement au lancement).
+
+Liste complète et reste à faire : [NOTE.md](NOTE.md).
+
+## Démarche avec l'IA
+Le projet est développé avec Claude Code, par petits tickets (un ticket, un plan, une modification, des tests, un commit).
+- [AGENTS.md](AGENTS.md) : consignes données aux assistants (architecture, conventions, règles). `CLAUDE.md` y renvoie.
+- Skill `/commit` (`.claude/skills/commit/SKILL.md`) : périmètre d'un seul ticket, tests, relecture externe, message au format imposé, puis commit **seulement après un « oui » humain**.
+- Sous-agent `code-reviewer` (`.claude/agents/code-reviewer.md`) : relit le diff indexé dans un contexte vierge, sur un autre modèle que l'auteur, et rend OK / À CORRIGER / BLOQUANT.
+- [CARNET.md](CARNET.md) : une ligne par ticket (outil et modèle, demande, verdict et raison, temps, commit), y compris les erreurs de l'IA et ce que la relecture a fait corriger.
+
+Voir aussi [TESTS.md](TESTS.md) (comptes et scénarios de test) et [NOTE.md](NOTE.md) (état du projet).

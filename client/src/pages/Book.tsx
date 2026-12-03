@@ -39,7 +39,7 @@ export function Book({ me, resources, onBooked }: { me: Me; resources: Resource[
     const from = encodeURIComponent(localIso(date, '00:00', -1));
     const to = encodeURIComponent(localIso(date, '00:00', 2));
     let alive = true;
-    api<Busy[]>(me.user.id, `/resources/${resourceId}/busy?from=${from}&to=${to}`)
+    api<Busy[]>(`/resources/${resourceId}/busy?from=${from}&to=${to}`)
       .then((b) => alive && setBusy(b))
       .catch((e) => toast(false, e.message));
     return () => { alive = false; };
@@ -66,7 +66,7 @@ export function Book({ me, resources, onBooked }: { me: Me; resources: Resource[
     if (problem || !slot || !resource) return;
     setSending(true);
     try {
-      await api(me.user.id, '/reservations', 'POST', { resourceId: resource.id, start: slot.startIso, end: slot.endIso });
+      await api('/reservations', 'POST', { resourceId: resource.id, start: slot.startIso, end: slot.endIso });
       toast(true, resource.requires_validation
         ? `Demande envoyée pour ${resource.name}. Elle attend la validation d'un gestionnaire.`
         : `Réservé : ${resource.name}, ${fmtLongDay(slot.start)}, ${fmtHours(slot.start, slot.end)}.`);

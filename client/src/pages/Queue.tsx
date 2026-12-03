@@ -17,7 +17,7 @@ export function Queue({ me, users, resources, reservations, onChange }: {
 
   async function decide(r: Reservation, action: 'approve' | 'reject') {
     try {
-      await api(me.id, `/reservations/${r.id}/${action}`, 'POST', action === 'reject' ? { reason: reason.trim() || 'Refus' } : undefined);
+      await api(`/reservations/${r.id}/${action}`, 'POST', action === 'reject' ? { reason: reason.trim() || 'Refus' } : undefined);
       toast(true, `${action === 'approve' ? 'Demande validée' : 'Demande refusée'} : ${resName(r.resource_id)}, ${fmtDateTime(r.start_ms)}.`);
       setRefusing(null);
       setReason('');

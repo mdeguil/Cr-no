@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, ROLE_LABEL, type HistoryEntry, type Me, type Reservation, type Resource, type User } from './api';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  api, ApiError, hasSession, login, logout, onSessionExpired,
+  type HistoryEntry, type Me, type Reservation, type Resource, type User,
+} from './api';
 import { AllReservations, History, Resources, Users } from './pages/Admin';
 import { Book } from './pages/Book';
 import { MyReservations } from './pages/MyReservations';
 import { Queue } from './pages/Queue';
-import { Initials, RoleTag, ToastProvider, useToast } from './ui';
+import { Button, Initials, RoleTag, ToastProvider, useToast } from './ui';
 
 type Page = 'book' | 'mine' | 'queue' | 'all' | 'resources' | 'users' | 'history';
-const STORAGE_KEY = 'reservations.userId';
 
 export default function App() {
   return <ToastProvider><Shell /></ToastProvider>;
@@ -17,36 +19,76 @@ function Shell() {
   const toast = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
-  const [userId, setUserId] = useState<number | null>(() => Number(localStorage.getItem(STORAGE_KEY)) || null);
+  const [signedIn, setSignedIn] = useState(hasSession);
+  const [notice, setNotice] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [page, setPage] = useState<Page | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Numéro de session : incrémenté à chaque connexion et déconnexion. Une réponse arrivée après coup
+  // (chargement lancé par le compte précédent) est ignorée au lieu de réafficher ses données.
+  const session = useRef(0);
+
+  const signOut = useCallback((message: string | null) => {
+    session.current++;
+    logout();
+    setSignedIn(false);
+    setNotice(message);
+    setMe(null); setUsers([]); setReservations([]); setHistory([]);
+    setPage(null); setLoadError(null);
+  }, []);
+
+  // Jeton expiré ou refusé pendant l'utilisation : retour à la connexion, avec l'explication.
+  useEffect(() => onSessionExpired(() => signOut('Votre session a expiré. Reconnectez-vous pour continuer.')), [signOut]);
 
   const refresh = useCallback(async () => {
+    if (!signedIn) return;
+    const current = session.current;
+    setLoadError(null);
     try {
-      const [us, rs] = await Promise.all([api<User[]>(null, '/users'), api<Resource[]>(null, '/resources')]);
-      setUsers(us);
-      setResources(rs);
-      if (!userId || !us.some((u) => u.id === userId)) { setMe(null); return; }
-      const m = await api<Me>(userId, '/me');
-      setMe(m);
-      setReservations(await api<Reservation[]>(userId, '/reservations'));
-      setHistory(m.user.role === 'manager' ? await api<HistoryEntry[]>(userId, '/history') : []);
+      const m = await api<Me>('/me');
+      // La liste des comptes et l'historique ne sont servis qu'au gestionnaire.
+      const manager = m.user.role === 'manager';
+      const [rs, rv, us, hs] = await Promise.all([
+        api<Resource[]>('/resources'),
+        api<Reservation[]>('/reservations'),
+        manager ? api<User[]>('/users') : [],
+        manager ? api<HistoryEntry[]>('/history') : [],
+      ]);
+      if (current !== session.current) return; // session terminée pendant le chargement
+      // Tout est appliqué d'un coup : jamais le profil d'un compte avec les données d'un autre.
+      setMe(m); setResources(rs); setReservations(rv); setUsers(us); setHistory(hs);
     } catch (e) {
-      toast(false, `Le serveur ne répond pas (${(e as Error).message}). Vérifiez que l’API est lancée.`);
+      if (current !== session.current) return;
+      if (e instanceof ApiError && e.status === 401) return; // déjà renvoyé à la connexion
+      setLoadError((e as Error).message);
+      toast(false, (e as Error).message);
     }
-  }, [userId, toast]);
+  }, [signedIn, toast]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  function choose(id: number | null) {
-    if (id) localStorage.setItem(STORAGE_KEY, String(id)); else localStorage.removeItem(STORAGE_KEY);
-    setUserId(id);
-    setPage(null);
+  if (!signedIn) {
+    return <Login notice={notice} onSignedIn={() => { session.current++; setNotice(null); setPage(null); setSignedIn(true); }} />;
   }
-
-  if (!me) return <Picker users={users} onChoose={choose} />;
+  if (!me) {
+    // Chargement, ou échec autre qu'un 401 (serveur coupé, erreur 500) : toujours une issue.
+    return (
+      <main className="mx-auto max-w-md px-4 py-16">
+        <Brand />
+        {loadError ? (
+          <>
+            <p role="alert" className="mt-8 text-[17px]">Impossible de charger vos données : {loadError}</p>
+            <div className="mt-4 flex gap-2">
+              <Button onClick={refresh}>Réessayer</Button>
+              <Button variant="secondary" onClick={() => signOut(null)}>Se déconnecter</Button>
+            </div>
+          </>
+        ) : <p role="status" className="mt-8 text-ink-2">Chargement…</p>}
+      </main>
+    );
+  }
 
   const manager = me.user.role === 'manager';
   const current: Page = page ?? (manager ? 'queue' : 'book');
@@ -76,8 +118,8 @@ function Shell() {
               <p className="font-semibold">{me.user.name}</p>
               <RoleTag role={me.user.role} />
             </div>
-            <button onClick={() => choose(null)} className="ml-1 rounded-lg px-2 py-1 text-[14px] font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-              Changer
+            <button onClick={() => signOut(null)} className="ml-1 rounded-lg px-2 py-1 text-[14px] font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+              Se déconnecter
             </button>
           </div>
         </div>
@@ -121,33 +163,61 @@ function Brand() {
   );
 }
 
-/** Pas d'authentification (hors périmètre) : on choisit qui l'on est, comme une démonstration. */
-function Picker({ users, onChoose }: { users: User[]; onChoose: (id: number) => void }) {
+/** Connexion par identifiant et mot de passe. Le message d'erreur ne dit pas lequel des deux est faux. */
+function Login({ notice, onSignedIn }: { notice: string | null; onSignedIn: () => void }) {
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSending(true);
+    setError(null);
+    try {
+      await login(name.trim(), password);
+      onSignedIn();
+    } catch (err) {
+      setError((err as Error).message);
+      setPassword('');
+      passwordRef.current?.focus(); // on retape le mot de passe sans chercher le champ
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const field = 'block min-h-11 w-full rounded-lg border border-line bg-white px-3 text-[16px] text-ink focus:border-ink';
   return (
-    <main className="mx-auto max-w-xl px-4 py-16">
+    <main className="mx-auto max-w-md px-4 py-16">
       <Brand />
-      <h1 className="mt-8 text-[30px] font-extrabold leading-tight tracking-tight">Qui êtes-vous ?</h1>
-      <p className="mt-2 text-[16px] text-ink-2">Choisissez un profil de démonstration. Ce que vous voyez dépend du rôle.</p>
-      <ul className="mt-6 space-y-2">
-        {users.map((u) => (
-          <li key={u.id}>
-            <button onClick={() => onChoose(u.id)}
-              className="flex w-full items-center gap-4 rounded-xl border-2 border-line bg-white p-4 text-left transition-colors hover:border-ink">
-              <Initials name={u.name} size="lg" />
-              <span className="flex-1">
-                <span className="block text-[17px] font-bold">{u.name}</span>
-                <span className="text-[14px] text-ink-2">
-                  {u.role === 'manager' ? 'Valide les demandes, gère les ressources et les rôles'
-                    : u.role === 'teacher' ? 'Réserve jusqu’à 5 créneaux, salles de TP comprises'
-                      : 'Réserve jusqu’à 2 créneaux'}
-                </span>
-              </span>
-              <span className="sr-only">{ROLE_LABEL[u.role]}</span>
-              <span aria-hidden className="text-[20px] text-ink-2">→</span>
+      <h1 className="mt-8 text-[30px] font-extrabold leading-tight tracking-tight">Connexion</h1>
+      <p className="mt-2 text-[16px] text-ink-2">Ce que vous pouvez faire dépend de votre rôle : étudiant·e, enseignant·e ou gestionnaire.</p>
+      {notice && <p role="status" className="mt-6 rounded-lg border-2 border-marker bg-white p-3 text-[15px]">{notice}</p>}
+      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <label className="block text-[14px] font-semibold text-ink-2">Identifiant
+          <input required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
+            value={name} onChange={(e) => setName(e.target.value)} className={`mt-1 ${field}`} />
+        </label>
+        <label className="block text-[14px] font-semibold text-ink-2">Mot de passe
+          <span className="relative mt-1 block">
+            <input ref={passwordRef} required type={visible ? 'text' : 'password'} autoComplete="current-password"
+              value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} pr-24`} />
+            {/* Le libellé dit l'action à venir ; pas d'aria-pressed en plus, qui ferait annoncer « Masquer, enfoncé ». */}
+            <button type="button" onClick={() => setVisible((v) => !v)}
+              aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              className="absolute inset-y-0 right-1 my-1 rounded-md px-3 text-[14px] font-semibold text-ink-2 hover:text-ink">
+              {visible ? 'Masquer' : 'Afficher'}
             </button>
-          </li>
-        ))}
-      </ul>
+          </span>
+        </label>
+        <p role="alert" className="min-h-6 text-[15px] font-semibold text-no">{error}</p>
+        <Button type="submit" className="w-full" disabled={sending || !name.trim() || !password}>
+          {sending ? 'Connexion…' : 'Se connecter'}
+        </Button>
+      </form>
+      <p className="mt-8 text-[14px] text-ink-2">Comptes de démonstration : voir <code className="font-mono">TESTS.md</code> à la racine du dépôt.</p>
     </main>
   );
 }

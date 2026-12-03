@@ -21,7 +21,7 @@ export function MyReservations({ me, reservations, resources, onChange, onBook }
     const r = toCancel;
     setToCancel(null);
     try {
-      await api(me.user.id, `/reservations/${r.id}/cancel`, 'POST');
+      await api(`/reservations/${r.id}/cancel`, 'POST');
       toast(true, `Réservation annulée : ${name(r.resource_id)}, ${fmtDateTime(r.start_ms)}.`);
       onChange();
     } catch (e) {
@@ -71,7 +71,7 @@ export function MyReservations({ me, reservations, resources, onChange, onBook }
       <div className="mb-3 mt-10 flex items-center justify-between gap-3">
         <h2 className="text-[19px] font-bold">Passées, annulées ou refusées</h2>
         {reservations.length > 0 && (
-          <Button variant="ghost" onClick={() => downloadCsv(me.user.id).catch((e) => toast(false, e.message))}>Exporter en CSV</Button>
+          <Button variant="ghost" onClick={() => downloadCsv().catch((e) => toast(false, e.message))}>Exporter en CSV</Button>
         )}
       </div>
       {past.length === 0 ? (

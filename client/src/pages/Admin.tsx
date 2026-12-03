@@ -19,7 +19,7 @@ export function AllReservations({ me, users, resources, reservations }: {
   return (
     <>
       <PageTitle title="Toutes les réservations"
-        action={<Button variant="secondary" onClick={() => downloadCsv(me.id).catch((e) => toast(false, e.message))}>Exporter en CSV</Button>} />
+        action={<Button variant="secondary" onClick={() => downloadCsv().catch((e) => toast(false, e.message))}>Exporter en CSV</Button>} />
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
         {FILTERS.map((f) => (
           <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}
@@ -61,7 +61,7 @@ export function Resources({ me, resources, onChange }: { me: User; resources: Re
   async function create(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await api(me.id, '/resources', 'POST', { name, kind, requires_validation: validation, teacher_only: teacherOnly });
+      await api('/resources', 'POST', { name, kind, requires_validation: validation, teacher_only: teacherOnly });
       toast(true, `Ressource ajoutée : ${name.trim()}.`);
       setName('');
       onChange();
@@ -123,7 +123,7 @@ export function Users({ me, users, onChange }: { me: User; users: User[]; onChan
   const toast = useToast();
   async function setRole(u: User, role: Role) {
     try {
-      await api(me.id, `/users/${u.id}/role`, 'PUT', { role });
+      await api(`/users/${u.id}/role`, 'PUT', { role });
       toast(true, `${u.name} est maintenant ${ROLE_LABEL[role].toLowerCase()}.`);
       onChange();
     } catch (e) {

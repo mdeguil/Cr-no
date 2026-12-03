@@ -11,7 +11,8 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 - `server/src/domain/rules.ts` : règles métier **pures** (pas de base, pas d'horloge). Toute nouvelle règle commence ici, avec ses tests.
 - `server/src/service.ts` : cas d'usage. Chaque écriture passe par `tx()` (`BEGIN IMMEDIATE`) pour sérialiser les demandes concurrentes.
 - `server/src/db.ts` : schéma. La table `history` est append-only (triggers `RAISE(ABORT)` sur UPDATE/DELETE).
-- `server/src/app.ts` : HTTP uniquement (parsing, codes d'erreur). Aucune règle métier dans les routes.
+- `server/src/app.ts` : HTTP uniquement (parsing, codes d'erreur, contrôle du jeton). Aucune règle métier dans les routes.
+- `server/src/auth.ts` : mots de passe (scrypt) et jetons JWT (`jose`). Le jeton ne porte que l'id ; les droits se décident dans le service à partir du rôle **en base**. Ne jamais mettre le rôle dans le jeton, ni lire `password_hash` dans une requête qui alimente l'API.
 - L'horloge est injectée (`Service(db, now)`) : les tests ne dépendent jamais de `Date.now()`.
 
 ## Front
@@ -29,7 +30,7 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 1. Petites étapes : un ticket, un plan, une modification, des tests.
 2. Ne jamais modifier un test existant pour le faire passer sans expliquer pourquoi le test était faux.
 3. Lancer `npm test` avant de proposer un commit. Ne jamais commiter sans relecture humaine.
-4. Aucun secret, mot de passe ou donnée personnelle dans le code, les prompts ou les fixtures.
+4. Aucun secret, mot de passe ou donnée personnelle dans le code, les prompts ou les fixtures. Seule exception : les comptes de démonstration fictifs de `db.ts`, documentés dans `TESTS.md`, posés uniquement avec `SEED_DEMO=1` (jamais par défaut, jamais en production). La clé `JWT_SECRET` va dans `server/.env`, jamais dans le dépôt.
 5. Ne pas ajouter de dépendance sans la justifier (elle sera notée dans `CARNET.md`).
 6. Ne jamais supprimer les triggers d'immutabilité de `history`.
 
@@ -41,4 +42,5 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 ## Commandes
 - `npm install` à la racine
 - `npm test` : tests du serveur (`server/test`) puis du client (`client/test`)
+- Comptes de test et scénarios de recette : `TESTS.md`
 - `npm run dev:server` (port 3001) et `npm run dev:client` (port 5173)

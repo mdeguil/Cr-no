@@ -1,10 +1,11 @@
+import { DUMMY_HASH, verifyPassword } from './auth.js';
 import type { Db } from './db.js';
 import {
   RuleError, canCancel, canRequest, overlaps, quotaFor, validateSlot,
   type Role, type Status,
 } from './domain/rules.js';
 
-export interface User { id: number; name: string; role: Role }
+export interface User { id: number; name: string; role: Role; login: string | null }
 export interface Resource { id: number; name: string; kind: string; requires_validation: number; teacher_only: number; active: number }
 export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status }
 export type Clock = () => number;
@@ -14,6 +15,9 @@ const ROLES: readonly Role[] = ['student', 'teacher', 'manager'];
 
 /** Statuts qui bloquent un créneau et comptent dans le quota. */
 const ACTIVE = `('pending','confirmed')`;
+
+/** Colonnes publiques d'un utilisateur : password_hash n'est JAMAIS lu par les requêtes qui alimentent l'API. */
+const USER_COLS = 'id, name, role, login';
 
 export class Service {
   constructor(private db: Db, private now: Clock = Date.now) {}
@@ -32,7 +36,7 @@ export class Service {
   }
 
   getUser(id: number): User {
-    const u = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as User | undefined;
+    const u = this.db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).get(id) as User | undefined;
     if (!u) throw new RuleError('unknown_user', 'Utilisateur inconnu', 401);
     return u;
   }
@@ -124,8 +128,24 @@ export class Service {
     });
   }
 
-  listUsers(): User[] {
-    return this.db.prepare('SELECT * FROM users ORDER BY id').all() as unknown as User[];
+  /** Liste des comptes : réservée au gestionnaire (elle sert à gérer les rôles). */
+  listUsers(requesterId: number): User[] {
+    if (this.getUser(requesterId).role !== 'manager') throw new RuleError('forbidden', 'Réservé aux gestionnaires', 403);
+    return this.db.prepare(`SELECT ${USER_COLS} FROM users ORDER BY id`).all() as unknown as User[];
+  }
+
+  /**
+   * Vérifie un identifiant et un mot de passe. Renvoie null sans dire lequel des deux est faux.
+   * Identifiant inconnu : on vérifie quand même un hash factice, pour que le temps de réponse soit le même.
+   */
+  authenticate(login: string, password: string): User | null {
+    const row = this.db.prepare('SELECT id, password_hash FROM users WHERE login = ?')
+      .get(login.trim().toLowerCase()) as { id: number; password_hash: string | null } | undefined;
+    if (!row?.password_hash) {
+      verifyPassword(password, DUMMY_HASH);
+      return null;
+    }
+    return verifyPassword(password, row.password_hash) ? this.getUser(row.id) : null;
   }
 
   /** Réservations qui comptent dans le quota : en attente ou confirmées, et pas encore terminées. */

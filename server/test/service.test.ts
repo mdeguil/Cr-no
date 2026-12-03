@@ -222,7 +222,7 @@ describe('corrections issues de la relecture (T-09)', () => {
     svc.setUserRole(DURAND, BOB, 'manager');
     svc.setUserRole(BOB, DURAND, 'student'); // Bob rétrograde Durand
     expect(code(() => svc.setUserRole(BOB, BOB, 'student'))).toBe('own_role');
-    expect(svc.listUsers().filter((u) => u.role === 'manager')).toHaveLength(1);
+    expect(svc.listUsers(BOB).filter((u) => u.role === 'manager')).toHaveLength(1);
   });
   it('createResource : une erreur SQL autre que UNIQUE remonte telle quelle, sans devenir une erreur métier', () => {
     // Sans la table resources, l'INSERT échoue avec « no such table » (pas une violation UNIQUE).

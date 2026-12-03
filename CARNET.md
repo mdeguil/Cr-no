@@ -11,7 +11,8 @@ Les lignes T-01 à T-06 décrivent la génération initiale par Claude Code : **
 | T-04 | idem | API HTTP Express + tests (codes 400/401/403/409) | À remplir. Le nom d'un test annonçait 401 alors qu'il vérifiait 400 : corrigé | 25 min / ? | 6589d71 |
 | T-05 | idem | Front React + Tailwind (sélection d'utilisateur, demande, liste, validation, ressources, rôles, historique) | À remplir. Vérifié à la main : demande à cheval sur minuit, chevauchement refusé avec message, validation gestionnaire. Pas de tests automatisés du front | 45 min / ? | 7d008ac |
 | T-06 | idem | Export CSV (bonus) avec neutralisation des formules `=`, `+`, `-`, `@` | À remplir | 15 min / ? | bae0f20 |
-| T-07 | | | | | |
+| T-07 | idem | README, carnet, note d'état | À remplir | 20 min / ? | 2c7ffd0 |
+| T-08 | Claude Code, Opus 5.5, effort bas | Skill `commit` et sous-agent `code-reviewer` dans `.claude/` | Corrigé (à confirmer par l'équipe) : la 1re relecture de T-08 par le relecteur lui-même a rendu « À CORRIGER » : `git add` pré-autorisé contredisait la règle « pas de .env », « lecture seule » affirmé alors que l'agent a Bash, pas de nouvelle relecture imposée après correction, ligne du carnet incohérente. Corrigé puis relu à nouveau. Avant cela, l'agent testé sur T-02 à T-06 avait trouvé 3 anomalies réelles (dont un défaut de règle métier : plus aucun gestionnaire possible), corrigées en T-09 | 20 min / ? | |
 
 ## Choix des outils
 - Claude Code : agent capable de lancer les tests et l'application lui-même, ce qui permet de vérifier chaque étape.

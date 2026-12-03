@@ -29,6 +29,11 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 5. Ne pas ajouter de dépendance sans la justifier (elle sera notée dans `CARNET.md`).
 6. Ne jamais supprimer les triggers d'immutabilité de `history`.
 
+## Outils IA du dépôt (`.claude/`)
+- **Skill `commit`** (`.claude/skills/commit/SKILL.md`, commande `/commit T-xx`) : périmètre d'un seul ticket, tests, relecture par le sous-agent, message au format imposé, validation humaine, puis commit. `git add` et `git commit` ne sont pas pré-autorisés : Claude Code demande toujours la permission.
+- **Sous-agent `code-reviewer`** (`.claude/agents/code-reviewer.md`) : relecteur dans un contexte vierge, sur le modèle Sonnet, pour avoir un avis externe. L'agent principal doit donc être un autre modèle (Opus) pour que l'avis soit vraiment indépendant ; l'alias `sonnet` suit la dernière version de Sonnet. Il n'a ni Edit ni Write, mais il a Bash : il est en **lecture seule par consigne**, pas par contrainte technique. Il relit `git diff --cached`, lance les tests et rend un verdict OK / À CORRIGER / BLOQUANT. Un verdict BLOQUANT empêche le commit.
+- `.claude/launch.json` : lancement de l'API et du front.
+
 ## Commandes
 - `npm install` à la racine
 - `npm test` : tests du back

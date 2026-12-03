@@ -22,16 +22,24 @@ Ouvrir http://localhost:5173. L'API écoute sur http://localhost:3001 (le front 
 
 La base `server/reservations.db` est créée au premier lancement avec des données de démonstration :
 Alice et Bob (étudiants), Mme Martin (enseignante), M. Durand (gestionnaire), et quatre ressources.
-Supprimer ce fichier remet la démo à zéro. Variables facultatives : `PORT`, `DB_PATH`.
+Supprimer ce fichier remet la démo à zéro. Variables facultatives : `PORT`, `DB_PATH`, et dans `server/.env` (copie de `server/.env.example`) `JWT_SECRET` et `SEED_DEMO=1`, sans lequel les comptes de démonstration n'ont pas de mot de passe.
 
-L'authentification est hors périmètre : on choisit l'utilisateur dans la liste en haut à droite (l'API reçoit l'en-tête `X-User-Id`).
+**Comptes de test, scénarios de recette et appels à l'API : voir [TESTS.md](TESTS.md).**
+
+## Authentification
+- Connexion par identifiant et mot de passe (`POST /api/auth/login`), qui renvoie un **jeton JWT** signé HS256 (bibliothèque `jose`), valable 2 h.
+- Toutes les autres routes exigent `Authorization: Bearer <jeton>` ; sinon 401.
+- Le jeton ne contient que l'identifiant de l'utilisateur. Le **rôle est relu en base à chaque requête** : un changement de rôle s'applique tout de suite, sans reconnexion.
+- Mots de passe hachés avec scrypt (`node:crypto`), un sel par compte, comparaison en temps constant. Même message d'erreur pour un compte inconnu et un mauvais mot de passe.
+- Les comptes et rôles déjà présents en base sont conservés : la table `users` est migrée en place (ajout de `login` et `password_hash`).
+- Côté navigateur, le jeton est gardé en `sessionStorage` (effacé à la fermeture de l'onglet) ; un 401 ramène à l'écran de connexion.
 
 ## Tests
 ```powershell
 npm test
 ```
-66 tests (Vitest), lancés pour le serveur puis pour le client :
-- serveur (50) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`) ;
+91 tests (Vitest), lancés pour le serveur puis pour le client :
+- serveur (75) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
 - client (16, `client/test/time.test.ts`, fuseau Europe/Paris) : heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, et limites identiques à celles du serveur.
 
 ## Règles métier implémentées
@@ -65,12 +73,14 @@ Pensée pour être comprise sans explication :
 ```
 server/src/domain/rules.ts   règles pures
 server/src/service.ts        cas d'usage + transactions
-server/src/db.ts             schéma SQLite et données de démo
-server/src/app.ts            routes Express
-client/src/App.tsx           enveloppe : choix du profil, navigation par rôle
+server/src/db.ts             schéma SQLite, migration, données et comptes de démo
+server/src/auth.ts           mots de passe (scrypt) et jetons JWT
+server/src/app.ts            routes Express, connexion, contrôle du jeton
+client/src/api.ts            appels à l'API, jeton de session
+client/src/App.tsx           enveloppe : connexion, navigation par rôle
 client/src/pages/            Réserver, Mes réservations, À traiter, pages gestionnaire
 client/src/Timeline.tsx      réglette horaire des créneaux occupés
 client/src/time.ts           heures locales → ISO avec fuseau, formats
 client/src/ui.tsx            boutons, statuts, messages, confirmation
 ```
-Voir aussi `AGENTS.md` (instructions IA), `CARNET.md` (carnet de bord), `NOTE.md` (état du projet).
+Voir aussi `TESTS.md` (comptes et scénarios de test), `AGENTS.md` (instructions IA), `CARNET.md` (carnet de bord), `NOTE.md` (état du projet).

@@ -13,12 +13,17 @@
 - Une demande dont le créneau a commencé ne peut plus être validée (elle peut être refusée).
 - Export CSV.
 - Persistance dans un fichier SQLite.
+- Authentification par identifiant et mot de passe (scrypt) et jeton JWT de 2 h ; toutes les routes sauf la connexion sont protégées ; rôle relu en base à chaque requête ; comptes et rôles existants conservés par la migration.
 
 ## Ce qui fonctionne mais n'est vérifié qu'à la main
+- L'écran de connexion (T-15) : erreur générique, retour à la connexion quand le jeton est refusé, déconnexion, vérifiés dans le navigateur. Scénarios de recette dans `TESTS.md`.
 - L'interface React (refonte T-12) : parcours vérifiés dans le navigateur, en largeur mobile : demande à cheval sur minuit, quota mis à jour, conflit affiché avant envoi (bouton désactivé), file « À traiter », refus avec motif, historique lisible. La logique d'heures du front (`time.ts`) est testée (16 tests) ; les composants React ne le sont pas.
 
 ## Ce qui ne fonctionne pas ou est limité
-- Pas d'authentification : n'importe qui peut choisir un utilisateur (hors périmètre de l'énoncé).
+- Pas de limitation des tentatives de connexion (un mot de passe peut être essayé en boucle). Le hachage scrypt est synchrone : une rafale de connexions ralentit tout le serveur.
+- Pas de révocation côté serveur : se déconnecter efface le jeton du navigateur, mais un jeton copié reste valable jusqu'à son expiration (2 h).
+- Pas de création de compte ni de changement de mot de passe : seuls les comptes de démonstration ont un mot de passe.
+- Jeton lisible par le JavaScript de la page (`sessionStorage`) : une faille XSS permettrait de le voler. React échappe le texte affiché, mais un cookie `HttpOnly` serait plus sûr.
 - Pas de suppression ni de désactivation de ressource depuis l'interface (la colonne `active` existe en base).
 - Le changement de rôle d'un utilisateur n'est pas inscrit dans l'historique (l'historique ne trace que les réservations).
 - Un utilisateur rétrogradé garde des réservations au-delà de son nouveau quota ou sur des salles de TP (choix assumé, à discuter).
@@ -28,5 +33,5 @@
 ## Ce qui reste à faire
 - Tests du front (Vitest + Testing Library) et test de bout en bout.
 - Désactivation des ressources et vue « calendrier hebdomadaire ».
-- Afficher les créneaux déjà pris lors de la saisie d'une demande.
 - Tracer les changements de rôle.
+- Limiter les tentatives de connexion, permettre de changer son mot de passe, créer des comptes depuis l'interface.

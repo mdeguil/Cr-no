@@ -30,7 +30,9 @@ L'authentification est hors périmètre : on choisit l'utilisateur dans la liste
 ```powershell
 npm test
 ```
-50 tests (Vitest) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`).
+66 tests (Vitest), lancés pour le serveur puis pour le client :
+- serveur (50) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`) ;
+- client (16, `client/test/time.test.ts`, fuseau Europe/Paris) : heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, et limites identiques à celles du serveur.
 
 ## Règles métier implémentées
 | Règle | Où | Tests |
@@ -51,12 +53,24 @@ npm test
 - **Changement de rôle** : les réservations existantes sont conservées ; quota et droits sont recalculés sur le rôle **courant** à la prochaine demande.
 - **Gestionnaire** : il valide, il ne réserve pas (choix : le rôle n'a pas « demander » dans l'énoncé).
 
+## Interface
+Pensée pour être comprise sans explication :
+- **Réserver** en trois étapes (quoi, quand, vérifier). Une réglette 0 h–24 h montre les créneaux déjà pris (hachurés, sans le nom des autres) et surligne en jaune le créneau demandé, en rouge s'il chevauche. Le conflit est signalé **avant** l'envoi ; le serveur reste l'arbitre.
+- Une fin avant le début signifie « le lendemain » (créneau à cheval sur minuit), et la durée est toujours affichée.
+- Le quota restant est visible ; « Annuler » n'apparaît que tant que c'est possible, avec l'échéance exacte.
+- Le gestionnaire arrive sur ses **demandes à traiter**, avec motif de refus saisi dans la page.
+- Police Atkinson Hyperlegible (conçue pour la lisibilité), servie localement : aucune requête vers un service tiers.
+
 ## Structure
 ```
 server/src/domain/rules.ts   règles pures
 server/src/service.ts        cas d'usage + transactions
 server/src/db.ts             schéma SQLite et données de démo
 server/src/app.ts            routes Express
-client/src/App.tsx           interface React + Tailwind
+client/src/App.tsx           enveloppe : choix du profil, navigation par rôle
+client/src/pages/            Réserver, Mes réservations, À traiter, pages gestionnaire
+client/src/Timeline.tsx      réglette horaire des créneaux occupés
+client/src/time.ts           heures locales → ISO avec fuseau, formats
+client/src/ui.tsx            boutons, statuts, messages, confirmation
 ```
 Voir aussi `AGENTS.md` (instructions IA), `CARNET.md` (carnet de bord), `NOTE.md` (état du projet).

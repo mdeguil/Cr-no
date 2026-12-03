@@ -1,1 +1,63 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+/*
+ * Jetons de design.
+ * - Encre marine sur papier froid : lecture longue sans fatigue.
+ * - Une seule couleur forte, le surligneur, réservée à « votre créneau ».
+ * - Les statuts ont chacun un couple texte/fond, toujours accompagné d'un libellé (jamais la couleur seule).
+ */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  --color-ink: #1b2540;
+  --color-ink-2: #4a5570;
+  --color-paper: #f4f6f9;
+  --color-line: #d9dee7;
+  --color-marker: #ffe14d;
+  --color-marker-edge: #b89a00;
+
+  --color-ok: #1e7b4f;
+  --color-ok-bg: #e3f4ea;
+  --color-wait: #8a5100;
+  --color-wait-bg: #fff1db;
+  --color-no: #b42318;
+  --color-no-bg: #fde7e5;
+  --color-off: #5b6475;
+  --color-off-bg: #eceff3;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(27 37 64 / 0.45);
+  }
+}
+
+/* Créneau déjà pris : hachures, lisibles même sans percevoir les couleurs. */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, var(--color-ink) 0 2px, transparent 2px 7px);
+  background-color: #c9d0dc;
+}
+.hatch-conflict {
+  background-image: repeating-linear-gradient(135deg, var(--color-no) 0 3px, transparent 3px 7px);
+  background-color: var(--color-no-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

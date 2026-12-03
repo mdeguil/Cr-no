@@ -15,7 +15,7 @@
 - Persistance dans un fichier SQLite.
 
 ## Ce qui fonctionne mais n'est vérifié qu'à la main
-- L'interface React : parcours testé dans le navigateur (demande, chevauchement refusé, validation, historique). Aucun test automatisé du front.
+- L'interface React (refonte T-12) : parcours vérifiés dans le navigateur, en largeur mobile : demande à cheval sur minuit, quota mis à jour, conflit affiché avant envoi (bouton désactivé), file « À traiter », refus avec motif, historique lisible. La logique d'heures du front (`time.ts`) est testée (16 tests) ; les composants React ne le sont pas.
 
 ## Ce qui ne fonctionne pas ou est limité
 - Pas d'authentification : n'importe qui peut choisir un utilisateur (hors périmètre de l'énoncé).

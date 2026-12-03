@@ -139,6 +139,7 @@ Liste complète et reste à faire : [NOTE.md](NOTE.md).
 Le projet est développé avec Claude Code, par petits tickets (un ticket, un plan, une modification, des tests, un commit).
 - [AGENTS.md](AGENTS.md) : consignes données aux assistants (architecture, conventions, règles). `CLAUDE.md` y renvoie.
 - Skill `/commit` (`.claude/skills/commit/SKILL.md`) : périmètre d'un seul ticket, tests, relecture externe, message au format imposé, puis commit **seulement après un « oui » humain**.
+- Skill `/unit-tests <fichier> [objet]` (`.claude/skills/unit-tests/SKILL.md`) : écrit les tests d'un objet, tous regroupés sous son nom, et prouve qu'ils sont fiables (couverture mesurée, mutations tuées, ordre aléatoire, déterminisme).
 - Sous-agent `code-reviewer` (`.claude/agents/code-reviewer.md`) : relit le diff indexé dans un contexte vierge, sur un autre modèle que l'auteur, et rend OK / À CORRIGER / BLOQUANT.
 - [CARNET.md](CARNET.md) : une ligne par ticket (outil et modèle, demande, verdict et raison, temps, commit), y compris les erreurs de l'IA et ce que la relecture a fait corriger.
 

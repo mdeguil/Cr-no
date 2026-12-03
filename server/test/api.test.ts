@@ -50,4 +50,12 @@ describe('API', () => {
     expect(r.headers.get('content-type')).toContain('text/csv');
     expect(await r.text()).toContain('id,ressource');
   });
+  it('GET /api/me et /api/resources/:id/busy', async () => {
+    const me = await (await call('/api/me', 1)).json();
+    expect(me).toMatchObject({ quota: 2, user: { id: 1 } });
+    const ok = await call('/api/resources/1/busy?from=2026-12-10T00:00:00%2B01:00&to=2026-12-11T00:00:00%2B01:00', 2);
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual([expect.objectContaining({ mine: false, status: 'confirmed' })]);
+    expect((await call('/api/resources/1/busy?from=2026-12-10&to=x', 2)).status).toBe(400);
+  });
 });

@@ -9,6 +9,7 @@ export interface Resource { id: number; name: string; kind: string; requires_val
 export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status }
 export type Clock = () => number;
 
+const BUSY_WINDOW_MAX_MS = 8 * 24 * 60 * 60 * 1000;
 const ROLES: readonly Role[] = ['student', 'teacher', 'manager'];
 
 /** Statuts qui bloquent un créneau et comptent dans le quota. */
@@ -65,10 +66,7 @@ export class Service {
       }
       validateSlot(start, end, this.now());
 
-      const { n } = this.db
-        .prepare(`SELECT COUNT(*) AS n FROM reservations WHERE user_id = ? AND status IN ${ACTIVE} AND end_ms > ?`)
-        .get(userId, this.now()) as { n: number };
-      if (n >= quotaFor(user.role)) {
+      if (this.activeCount(userId) >= quotaFor(user.role)) {
         throw new RuleError('quota_exceeded', `Quota atteint (${quotaFor(user.role)} réservations actives)`, 409);
       }
 
@@ -128,6 +126,35 @@ export class Service {
 
   listUsers(): User[] {
     return this.db.prepare('SELECT * FROM users ORDER BY id').all() as unknown as User[];
+  }
+
+  /** Réservations qui comptent dans le quota : en attente ou confirmées, et pas encore terminées. */
+  private activeCount(userId: number): number {
+    const { n } = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM reservations WHERE user_id = ? AND status IN ${ACTIVE} AND end_ms > ?`)
+      .get(userId, this.now()) as { n: number };
+    return n;
+  }
+
+  /** Profil courant, pour que l'interface affiche le quota réel au lieu de le recoder. */
+  me(userId: number): { user: User; quota: number; active: number } {
+    const user = this.getUser(userId);
+    return { user, quota: quotaFor(user.role), active: this.activeCount(userId) };
+  }
+
+  /**
+   * Créneaux occupés d'une ressource sur une fenêtre, pour les montrer avant la demande.
+   * Ne renvoie ni l'identité ni l'id des autres demandeurs : seulement les horaires, le statut et « mine ».
+   */
+  busySlots(userId: number, resourceId: number, from: number, to: number): { start_ms: number; end_ms: number; status: Status; mine: boolean }[] {
+    this.getUser(userId);
+    this.getResource(resourceId);
+    if (to <= from) throw new RuleError('invalid_slot', 'La fin de la période doit être après son début', 400);
+    if (to - from > BUSY_WINDOW_MAX_MS) throw new RuleError('window_too_long', 'Période limitée à 8 jours', 400);
+    const rows = this.db
+      .prepare(`SELECT start_ms, end_ms, status, user_id FROM reservations WHERE resource_id = ? AND status IN ${ACTIVE} AND start_ms < ? AND end_ms > ? ORDER BY start_ms`)
+      .all(resourceId, to, from) as unknown as (Reservation & { user_id: number })[];
+    return rows.map((r) => ({ start_ms: r.start_ms, end_ms: r.end_ms, status: r.status, mine: r.user_id === userId }));
   }
 
   listResources(): Resource[] {

@@ -246,3 +246,36 @@ describe('corrections issues de la relecture (T-09)', () => {
     expect(svc.approve(DURAND, q.id).status).toBe('confirmed');
   });
 });
+
+describe('lecture pour l\'interface (T-11)', () => {
+  it('me : quota du rôle et réservations actives (annulées et terminées exclues)', () => {
+    expect(svc.me(ALICE)).toMatchObject({ quota: 2, active: 0, user: { role: 'student' } });
+    const a = svc.request(ALICE, A101, D(10, 9), D(10, 10));
+    svc.request(ALICE, A101, D(11, 9), D(11, 10));
+    expect(svc.me(ALICE).active).toBe(2);
+    svc.cancel(ALICE, a.id);
+    expect(svc.me(ALICE).active).toBe(1);
+    now = D(11, 10);
+    expect(svc.me(ALICE).active).toBe(0);
+    expect(svc.me(MARTIN).quota).toBe(5);
+  });
+  it('busySlots : créneaux actifs qui touchent la fenêtre, sans identité des autres', () => {
+    svc.request(ALICE, A101, D(10, 23), D(11, 1)); // à cheval sur minuit
+    svc.request(BOB, A101, D(11, 9), D(11, 10));
+    const c = svc.request(BOB, A101, D(11, 14), D(11, 15));
+    svc.cancel(BOB, c.id);
+    const busy = svc.busySlots(ALICE, A101, D(11, 0), D(12, 0));
+    expect(busy).toEqual([
+      { start_ms: D(10, 23), end_ms: D(11, 1), status: 'confirmed', mine: true },
+      { start_ms: D(11, 9), end_ms: D(11, 10), status: 'confirmed', mine: false },
+    ]);
+    expect(Object.keys(busy[1]!)).not.toContain('user_id');
+  });
+  it('busySlots : fenêtre bout à bout exclue, fenêtre invalide ou trop longue refusée', () => {
+    svc.request(ALICE, A101, D(10, 9), D(10, 10));
+    expect(svc.busySlots(BOB, A101, D(10, 10), D(10, 12))).toEqual([]);
+    expect(code(() => svc.busySlots(BOB, A101, D(10, 12), D(10, 10)))).toBe('invalid_slot');
+    expect(code(() => svc.busySlots(BOB, A101, D(1, 0), D(10, 0)))).toBe('window_too_long');
+    expect(code(() => svc.busySlots(BOB, 999, D(10, 0), D(11, 0)))).toBe('unknown_resource');
+  });
+});

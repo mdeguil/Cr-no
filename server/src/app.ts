@@ -15,7 +15,12 @@ export function createApp(svc: Service) {
   const uid = (req: Request) => int(req.header('x-user-id'), 'X-User-Id');
 
   app.get('/api/users', (_req, res) => res.json(svc.listUsers()));
+  app.get('/api/me', (req, res) => res.json(svc.me(uid(req))));
   app.get('/api/resources', (_req, res) => res.json(svc.listResources()));
+  app.get('/api/resources/:id/busy', (req, res) => {
+    const q = req.query;
+    res.json(svc.busySlots(uid(req), int(req.params.id, 'id'), parseInstant(q.from, 'from'), parseInstant(q.to, 'to')));
+  });
   app.post('/api/resources', (req, res) => res.status(201).json(svc.createResource(uid(req), req.body ?? {})));
   app.get('/api/reservations', (req, res) => res.json(svc.listReservations(uid(req))));
   app.get('/api/reservations/export.csv', (req, res) => {

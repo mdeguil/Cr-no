@@ -14,6 +14,10 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 - `server/src/app.ts` : HTTP uniquement (parsing, codes d'erreur). Aucune règle métier dans les routes.
 - L'horloge est injectée (`Service(db, now)`) : les tests ne dépendent jamais de `Date.now()`.
 
+## Front
+- `client/src/time.ts` : heures locales vers ISO avec fuseau, et règles de forme du créneau reprises du serveur pour prévenir avant l'envoi. Le serveur reste l'arbitre.
+- Toute logique pure du front va dans `time.ts` (ou un fichier pur équivalent) et se teste dans `client/test/`, fuseau Europe/Paris.
+
 ## Conventions
 - Instants stockés en **millisecondes UTC**. L'API exige des dates ISO 8601 **avec fuseau** (`Z` ou `+01:00`).
 - Créneaux semi-ouverts `[début, fin[` : fin 10h et début 10h ne se chevauchent pas.
@@ -31,10 +35,10 @@ Ce fichier est lu par les agents (Claude Code, Codex, Copilot…). `CLAUDE.md` r
 
 ## Outils IA du dépôt (`.claude/`)
 - **Skill `commit`** (`.claude/skills/commit/SKILL.md`, commande `/commit T-xx`) : périmètre d'un seul ticket, tests, relecture par le sous-agent, message au format imposé, validation humaine, puis commit. `git add` et `git commit` ne sont pas pré-autorisés : Claude Code demande toujours la permission.
-- **Sous-agent `code-reviewer`** (`.claude/agents/code-reviewer.md`) : relecteur dans un contexte vierge, sur le modèle Sonnet, pour avoir un avis externe. L'agent principal doit donc être un autre modèle (Opus) pour que l'avis soit vraiment indépendant ; l'alias `sonnet` suit la dernière version de Sonnet. Il n'a ni Edit ni Write, mais il a Bash : il est en **lecture seule par consigne**, pas par contrainte technique. Il relit `git diff --cached`, lance les tests et rend un verdict OK / À CORRIGER / BLOQUANT. Un verdict BLOQUANT empêche le commit.
+- **Sous-agent `code-reviewer`** (`.claude/agents/code-reviewer.md`) : relecteur dans un contexte vierge, sur le modèle Sonnet, pour avoir un avis externe. L'agent principal doit donc être un autre modèle (Opus) pour que l'avis soit vraiment indépendant ; l'alias `sonnet` suit la dernière version de Sonnet. Il n'a ni Edit ni Write, mais il a Bash : il est en **lecture seule par consigne**, pas par contrainte technique. Il relit `git diff --cached`, lance les tests et rend un verdict OK / À CORRIGER / BLOQUANT. Un verdict BLOQUANT doit arrêter le commit : c'est une consigne du skill, pas un blocage technique (un `git commit` lancé à la main passerait).
 - `.claude/launch.json` : lancement de l'API et du front.
 
 ## Commandes
 - `npm install` à la racine
-- `npm test` : tests du back
+- `npm test` : tests du serveur (`server/test`) puis du client (`client/test`)
 - `npm run dev:server` (port 3001) et `npm run dev:client` (port 5173)

@@ -25,7 +25,7 @@ Suis ces étapes dans l'ordre. **Arrête-toi** dès qu'une étape échoue : n'es
 - Si l'arbre de travail contient aussi les modifications d'un autre ticket, signale-le : les tests de l'étape 2 tourneront sur l'arbre complet, pas seulement sur ce qui est indexé.
 
 ## 2. Tests
-- `npm test` (tests du back). Si un fichier de `client/` est modifié, lance aussi `npm run build`.
+- `npm test` (tests du serveur puis du client). Si un fichier de `client/` est modifié, lance aussi `npm run build`.
 - Si un test échoue ou si le build casse : stop, montre l'erreur, ne commite pas.
 
 ## 3. Relecture externe

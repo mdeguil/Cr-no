@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  api, fmt, localToIso, ROLE_LABEL, STATUS_LABEL,
+  api, downloadCsv, fmt, localToIso, ROLE_LABEL, STATUS_LABEL,
   type HistoryEntry, type Reservation, type Resource, type Status, type User,
 } from './api';
 
@@ -76,7 +76,8 @@ export default function App() {
           <ReservationList user={user} users={users} resources={resources} reservations={reservations}
             onCancel={(id) => run(() => api(user.id, `/reservations/${id}/cancel`, 'POST'), 'Réservation annulée')}
             onApprove={(id) => run(() => api(user.id, `/reservations/${id}/approve`, 'POST'), 'Demande validée')}
-            onReject={(id, reason) => run(() => api(user.id, `/reservations/${id}/reject`, 'POST', { reason }), 'Demande refusée')} />
+            onReject={(id, reason) => run(() => api(user.id, `/reservations/${id}/reject`, 'POST', { reason }), 'Demande refusée')}
+            onExport={() => run(() => downloadCsv(user.id), 'Export CSV téléchargé')} />
           {user.role === 'manager' && (
             <>
               <ResourceAdmin resources={resources}
@@ -146,9 +147,9 @@ function RequestForm({ user, resources, onSubmit }: {
   );
 }
 
-function ReservationList({ user, users, resources, reservations, onCancel, onApprove, onReject }: {
+function ReservationList({ user, users, resources, reservations, onCancel, onApprove, onReject, onExport }: {
   user: User; users: User[]; resources: Resource[]; reservations: Reservation[];
-  onCancel: (id: number) => void; onApprove: (id: number) => void; onReject: (id: number, reason: string) => void;
+  onCancel: (id: number) => void; onApprove: (id: number) => void; onReject: (id: number, reason: string) => void; onExport: () => void;
 }) {
   const manager = user.role === 'manager';
   const name = (id: number) => resources.find((r) => r.id === id)?.name ?? `#${id}`;
@@ -156,7 +157,8 @@ function ReservationList({ user, users, resources, reservations, onCancel, onApp
   const sorted = manager ? [...reservations].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')) : reservations;
 
   return (
-    <Card title={manager ? 'Toutes les réservations' : 'Mes réservations'}>
+    <Card title={manager ? 'Toutes les réservations' : 'Mes réservations'}
+      action={<button onClick={onExport} className={`${btn} border border-slate-300 hover:bg-slate-50`}>Exporter CSV</button>}>
       {sorted.length === 0 ? <p className="text-sm text-slate-500">Aucune réservation.</p> : (
         <table className="w-full text-sm">
           <thead className="text-left text-slate-500">

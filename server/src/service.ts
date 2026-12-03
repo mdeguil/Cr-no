@@ -165,4 +165,20 @@ export class Service {
     this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
     return this.getUser(userId);
   }
+
+  exportCsv(userId: number): string {
+    const rows = this.listReservations(userId);
+    const resName = new Map(this.listResources().map((r) => [r.id, r.name]));
+    const esc = (v: string | number) => {
+      let s = String(v);
+      if (/^[=+\-@]/.test(s)) s = `'${s}`; // neutralise l'injection de formules Excel
+      return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = ['id,ressource,utilisateur,debut_utc,fin_utc,statut'];
+    for (const r of rows) {
+      lines.push([r.id, resName.get(r.resource_id) ?? r.resource_id, this.getUser(r.user_id).name,
+        new Date(r.start_ms).toISOString(), new Date(r.end_ms).toISOString(), r.status].map(esc).join(','));
+    }
+    return lines.join('\n') + '\n';
+  }
 }

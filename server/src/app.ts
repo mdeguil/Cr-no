@@ -20,6 +20,9 @@ export function createApp(svc: Service) {
   app.get('/api/resources', (_req, res) => res.json(svc.listResources()));
   app.post('/api/resources', (req, res) => res.status(201).json(svc.createResource(uid(req), req.body ?? {})));
   app.get('/api/reservations', (req, res) => res.json(svc.listReservations(uid(req))));
+  app.get('/api/reservations/export.csv', (req, res) => {
+    res.type('text/csv').set('Content-Disposition', 'attachment; filename="reservations.csv"').send(svc.exportCsv(uid(req)));
+  });
   app.post('/api/reservations', (req, res) => {
     const b = req.body ?? {};
     const r = svc.request(uid(req), int(b.resourceId, 'resourceId'), parseInstant(b.start, 'start'), parseInstant(b.end, 'end'));

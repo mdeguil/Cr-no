@@ -199,3 +199,14 @@ describe('historique immuable', () => {
   });
 });
 
+describe('export CSV', () => {
+  it('contient l\'en-tête et neutralise les formules', () => {
+    svc.request(ALICE, A101, D(10, 9), D(10, 10));
+    svc.createResource(DURAND, { name: '=CMD()', kind: 'room', requires_validation: false, teacher_only: false });
+    svc.request(BOB, 5, D(10, 9), D(10, 10));
+    const csv = svc.exportCsv(DURAND);
+    expect(csv.split('\n')[0]).toBe('id,ressource,utilisateur,debut_utc,fin_utc,statut');
+    expect(csv).toContain("'=CMD()");
+    expect(csv).toContain('2026-12-10T09:00:00.000Z');
+  });
+});

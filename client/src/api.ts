@@ -20,6 +20,15 @@ export async function api<T>(userId: number | null, path: string, method = 'GET'
   return res.json() as Promise<T>;
 }
 
+export async function downloadCsv(userId: number): Promise<void> {
+  const res = await fetch('/api/reservations/export.csv', { headers: { 'x-user-id': String(userId) } });
+  if (!res.ok) throw new ApiError('Export impossible');
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'reservations.csv' });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Convertit la valeur d'un <input type="datetime-local"> (heure locale) en ISO avec décalage explicite. */
 export function localToIso(value: string): string {
   const d = new Date(value);

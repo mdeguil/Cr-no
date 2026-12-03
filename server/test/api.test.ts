@@ -40,5 +40,9 @@ describe('API', () => {
     expect((await call('/api/history', 1)).status).toBe(403);
     expect((await call('/api/history', 4)).status).toBe(200);
   });
-
+  it('export CSV au format text/csv', async () => {
+    const r = await call('/api/reservations/export.csv', 4);
+    expect(r.headers.get('content-type')).toContain('text/csv');
+    expect(await r.text()).toContain('id,ressource');
+  });
 });

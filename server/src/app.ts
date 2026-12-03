@@ -1,8 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { RuleError, parseInstant, type Role } from './domain/rules.js';
+import { RuleError, parseInstant } from './domain/rules.js';
 import { Service } from './service.js';
-
-const ROLES: Role[] = ['student', 'teacher', 'manager'];
 
 function int(v: unknown, field: string): number {
   const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN;
@@ -34,8 +32,7 @@ export function createApp(svc: Service) {
   app.post('/api/reservations/:id/cancel', (req, res) => res.json(svc.cancel(uid(req), int(req.params.id, 'id'))));
   app.get('/api/history', (req, res) => res.json(svc.history(uid(req))));
   app.put('/api/users/:id/role', (req, res) => {
-    if (!ROLES.includes(req.body?.role)) throw new RuleError('invalid_input', 'role invalide', 400);
-    res.json(svc.setUserRole(uid(req), int(req.params.id, 'id'), req.body.role));
+    res.json(svc.setUserRole(uid(req), int(req.params.id, 'id'), req.body?.role));
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

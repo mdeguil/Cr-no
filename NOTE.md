@@ -9,6 +9,8 @@
 - Annulation par le demandeur jusqu'à 24 h avant le début.
 - Historique non modifiable, garanti par la base (triggers), y compris les validations automatiques (acteur « système »).
 - Cas limites : durée nulle ou négative, créneau à cheval sur minuit, changement d'heure, deux demandes simultanées, changement de rôle.
+- Il reste toujours au moins un gestionnaire : personne ne peut modifier son propre rôle.
+- Une demande dont le créneau a commencé ne peut plus être validée (elle peut être refusée).
 - Export CSV.
 - Persistance dans un fichier SQLite.
 

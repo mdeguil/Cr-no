@@ -30,7 +30,7 @@ L'authentification est hors périmètre : on choisit l'utilisateur dans la liste
 ```powershell
 npm test
 ```
-41 tests (Vitest) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`).
+46 tests (Vitest) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`).
 
 ## Règles métier implémentées
 | Règle | Où | Tests |

@@ -210,3 +210,30 @@ describe('export CSV', () => {
     expect(csv).toContain('2026-12-10T09:00:00.000Z');
   });
 });
+
+describe('corrections issues de la relecture (T-09)', () => {
+  it('changement de rôle : 403 hors gestionnaire, 409 sur son propre rôle, 400 rôle inconnu', () => {
+    expect(code(() => svc.setUserRole(ALICE, BOB, 'teacher'))).toBe('forbidden');
+    expect(code(() => svc.setUserRole(DURAND, DURAND, 'student'))).toBe('own_role');
+    expect(code(() => svc.setUserRole(DURAND, ALICE, 'admin' as never))).toBe('invalid_role');
+    expect(svc.getUser(DURAND).role).toBe('manager');
+  });
+  it('il reste toujours au moins un gestionnaire', () => {
+    svc.setUserRole(DURAND, BOB, 'manager');
+    svc.setUserRole(BOB, DURAND, 'student'); // Bob rétrograde Durand
+    expect(code(() => svc.setUserRole(BOB, BOB, 'student'))).toBe('own_role');
+    expect(svc.listUsers().filter((u) => u.role === 'manager')).toHaveLength(1);
+  });
+  it('createResource : seule la contrainte UNIQUE devient duplicate_resource', () => {
+    db.exec('DROP TABLE reservations; DROP TABLE history; DROP TABLE resources');
+    expect(code(() => svc.createResource(DURAND, { name: 'X', kind: 'room', requires_validation: false, teacher_only: false }))).not.toBe('duplicate_resource');
+  });
+  it('une demande en attente dont le créneau a commencé ne peut plus être validée, mais peut être refusée', () => {
+    const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    const q = svc.request(BOB, AMPHI, D(11, 9), D(11, 10));
+    now = D(10, 9);
+    expect(code(() => svc.approve(DURAND, p.id))).toBe('slot_started');
+    expect(svc.reject(DURAND, p.id, 'Trop tard').status).toBe('rejected');
+    expect(svc.approve(DURAND, q.id).status).toBe('confirmed');
+  });
+});

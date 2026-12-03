@@ -9,6 +9,8 @@ export interface Resource { id: number; name: string; kind: string; requires_val
 export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status }
 export type Clock = () => number;
 
+const ROLES: readonly Role[] = ['student', 'teacher', 'manager'];
+
 /** Statuts qui bloquent un créneau et comptent dans le quota. */
 const ACTIVE = `('pending','confirmed')`;
 
@@ -94,6 +96,10 @@ export class Service {
       if (m.role !== 'manager') throw new RuleError('forbidden', 'Réservé aux gestionnaires', 403);
       const r = this.getReservation(id);
       if (r.status !== 'pending') throw new RuleError('bad_state', `Impossible : la demande est « ${r.status} »`, 409);
+      // Refuser reste possible (pour solder la demande), valider un créneau déjà commencé n'a pas de sens.
+      if (to === 'confirmed' && r.start_ms <= this.now()) {
+        throw new RuleError('slot_started', 'Le créneau a déjà commencé : la demande ne peut plus être validée', 409);
+      }
       this.db.prepare('UPDATE reservations SET status = ? WHERE id = ?').run(to, id);
       this.log(id, m, 'pending', to, note);
       return this.getReservation(id);
@@ -153,17 +159,29 @@ export class Service {
         .prepare('INSERT INTO resources (name, kind, requires_validation, teacher_only) VALUES (?,?,?,?)')
         .run(r.name.trim(), r.kind, r.requires_validation ? 1 : 0, r.teacher_only ? 1 : 0);
       return this.getResource(Number(lastInsertRowid));
-    } catch {
-      throw new RuleError('duplicate_resource', 'Une ressource porte déjà ce nom', 409);
+    } catch (e) {
+      // Seule la violation de la contrainte UNIQUE sur le nom est une erreur métier ; le reste remonte (500).
+      if (e instanceof Error && e.message.includes('UNIQUE constraint failed')) {
+        throw new RuleError('duplicate_resource', 'Une ressource porte déjà ce nom', 409);
+      }
+      throw e;
     }
   }
 
+  /**
+   * Interdire de changer son propre rôle garantit qu'il reste toujours au moins un gestionnaire :
+   * seul un gestionnaire peut en rétrograder un autre, et il reste lui-même gestionnaire.
+   */
   setUserRole(managerId: number, userId: number, role: Role): User {
-    const m = this.getUser(managerId);
-    if (m.role !== 'manager') throw new RuleError('forbidden', 'Réservé aux gestionnaires', 403);
-    this.getUser(userId);
-    this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
-    return this.getUser(userId);
+    return this.tx(() => {
+      const m = this.getUser(managerId);
+      if (m.role !== 'manager') throw new RuleError('forbidden', 'Réservé aux gestionnaires', 403);
+      if (!ROLES.includes(role)) throw new RuleError('invalid_role', 'Rôle inconnu', 400);
+      if (managerId === userId) throw new RuleError('own_role', 'Vous ne pouvez pas modifier votre propre rôle', 409);
+      this.getUser(userId);
+      this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
+      return this.getUser(userId);
+    });
   }
 
   exportCsv(userId: number): string {

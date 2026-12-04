@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCancel, overlaps, parseInstant, validateSlot, RuleError } from '../src/domain/rules.js';
+import { canCancel, canRequest, overlaps, parseInstant, quotaFor, validateSlot, RuleError } from '../src/domain/rules.js';
 
 const H = 3600_000;
 const t = (s: string) => Date.parse(s);
@@ -59,5 +59,28 @@ describe('parseInstant', () => {
     const a = parseInstant('2026-03-29T01:30:00+01:00', 'a');
     const b = parseInstant('2026-03-29T03:30:00+02:00', 'b');
     expect(b - a).toBe(H);
+  });
+});
+
+// T-20 : ces deux règles n'étaient vérifiées qu'à travers le service ; le quota 0 du gestionnaire ne l'était nulle part.
+describe('quotaFor', () => {
+  it('étudiant : 2 réservations actives au plus', () => {
+    expect(quotaFor('student')).toBe(2);
+  });
+  it('enseignant : 5 réservations actives au plus', () => {
+    expect(quotaFor('teacher')).toBe(5);
+  });
+  it('gestionnaire : 0, il ne réserve pas', () => {
+    expect(quotaFor('manager')).toBe(0);
+  });
+});
+
+describe('canRequest', () => {
+  it('étudiant et enseignant peuvent demander une réservation', () => {
+    expect(canRequest('student')).toBe(true);
+    expect(canRequest('teacher')).toBe(true);
+  });
+  it('le gestionnaire ne peut pas : il valide', () => {
+    expect(canRequest('manager')).toBe(false);
   });
 });

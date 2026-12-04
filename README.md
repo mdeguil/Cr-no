@@ -81,8 +81,8 @@ Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`
 ```powershell
 npm test
 ```
-95 tests (Vitest), lancés pour le serveur puis pour le client :
-- serveur (79) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
+100 tests (Vitest), lancés pour le serveur puis pour le client :
+- serveur (84) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
 - client (16, `client/test/time.test.ts`, fuseau Europe/Paris) : heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, et limites identiques à celles du serveur.
 
 ## Règles métier implémentées

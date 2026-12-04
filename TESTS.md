@@ -70,11 +70,11 @@ npm run dev:client
 npm test
 ```
 
-95 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
+100 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
-| `server/test/rules.test.ts` | 10 | Règles pures : chevauchement `[début, fin[`, durée, dates avec fuseau, délai d'annulation |
+| `server/test/rules.test.ts` | 15 | Règles pures : chevauchement `[début, fin[`, durée, dates avec fuseau, délai d'annulation, quota par rôle (2, 5, 0), droit de réserver (pas le gestionnaire) |
 | `server/test/service.test.ts` | 34 | Cas d'usage avec horloge figée : quotas, rôles, validation, annulation, historique immuable, demandes simultanées |
 | `server/test/api.test.ts` | 10 | Codes HTTP des routes métier (201, 400, 401, 403, 404, 409), export CSV, `GET /api/me` (profil, quota, réservations actives), `GET /api/resources/:id/busy` (créneaux sans l'identité des autres) ; chaque test prépare ses propres données |
 | `server/test/auth.test.ts` | 25 | Mots de passe (scrypt, hash corrompu), jetons (expiration à 2 h pile, falsifié, `alg: none`, autre clé), connexion, corps trop gros (413), routes protégées, migration des comptes existants sans en créer |

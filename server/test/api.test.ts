@@ -65,12 +65,53 @@ describe('API', () => {
     expect(r.headers.get('content-type')).toContain('text/csv');
     expect(await r.text()).toContain('id,ressource');
   });
-  it('GET /api/me et /api/resources/:id/busy', async () => {
-    const me = await (await call('/api/me', 1)).json();
-    expect(me).toMatchObject({ quota: 2, user: { id: 1 } });
-    const ok = await call('/api/resources/1/busy?from=2026-12-10T00:00:00%2B01:00&to=2026-12-11T00:00:00%2B01:00', 2);
-    expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual([expect.objectContaining({ mine: false, status: 'confirmed' })]);
-    expect((await call('/api/resources/1/busy?from=2026-12-10&to=x', 2)).status).toBe(400);
+});
+
+// T-19 : l'ancien test « GET /api/me et /api/resources/:id/busy » comptait sur la réservation créée par le premier
+// test du fichier : il échouait dès que l'ordre changeait (--sequence.shuffle.tests --sequence.seed=8).
+// Chaque test ci-dessous prépare ses propres données.
+describe('GET /api/me', () => {
+  it('profil, quota du rôle et réservations actives, sans le hash du mot de passe', async () => {
+    // Mme Martin ne réserve dans aucun autre test de ce fichier : le résultat ne dépend pas de l'ordre.
+    const r = await call('/api/me', 3);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({
+      user: { id: 3, name: 'Mme Martin (enseignante)', role: 'teacher', login: 'martin' }, quota: 5, active: 0,
+    });
+  });
+  it('« active » augmente de 1 après une réservation créée', async () => {
+    // On compare avant et après : le nombre de départ peut varier selon les tests déjà passés, pas l'écart.
+    // Salle A101 (id 1) le 14/12 : ni la ressource ni le jour des autres tests de Bob.
+    const before = (await (await call('/api/me', 2)).json()).active;
+    const slot = { resourceId: 1, start: '2026-12-14T10:00:00+01:00', end: '2026-12-14T11:00:00+01:00' };
+    expect((await call('/api/reservations', 2, 'POST', slot)).status).toBe(201);
+    expect((await (await call('/api/me', 2)).json()).active).toBe(before + 1);
+  });
+});
+
+describe('GET /api/resources/:id/busy', () => {
+  // Vidéoprojecteur (id 4) le 12/12 : ni la ressource ni le jour des autres tests.
+  const day = 'from=2026-12-12T00:00:00%2B01:00&to=2026-12-13T00:00:00%2B01:00';
+
+  it('montre le créneau d’autrui sans son identité, et le sien marqué « mine »', async () => {
+    const slot = { resourceId: 4, start: '2026-12-12T09:00:00+01:00', end: '2026-12-12T10:00:00+01:00' };
+    expect((await call('/api/reservations', 1, 'POST', slot)).status).toBe(201);
+    const span = { start_ms: Date.parse(slot.start), end_ms: Date.parse(slot.end), status: 'confirmed' };
+    // toEqual exact : aucun champ en plus (ni user_id, ni nom) ne doit fuiter vers les autres utilisateurs.
+    expect(await (await call(`/api/resources/4/busy?${day}`, 2)).json()).toEqual([{ ...span, mine: false }]);
+    expect(await (await call(`/api/resources/4/busy?${day}`, 1)).json()).toEqual([{ ...span, mine: true }]);
+  });
+  it('dates sans fuseau ou invalides : 400 invalid_date', async () => {
+    const r = await call('/api/resources/4/busy?from=2026-12-12&to=x', 2);
+    expect(r.status).toBe(400);
+    expect((await r.json()).error).toBe('invalid_date');
+  });
+  it('id non numérique : 400 invalid_input ; ressource inconnue : 404 unknown_resource', async () => {
+    const bad = await call(`/api/resources/abc/busy?${day}`, 2);
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toBe('invalid_input');
+    const unknown = await call(`/api/resources/999/busy?${day}`, 2);
+    expect(unknown.status).toBe(404);
+    expect((await unknown.json()).error).toBe('unknown_resource');
   });
 });

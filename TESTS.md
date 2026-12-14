@@ -70,7 +70,7 @@ npm run dev:client
 npm test
 ```
 
-100 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
+123 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -78,7 +78,7 @@ npm test
 | `server/test/service.test.ts` | 34 | Cas d'usage avec horloge figée : quotas, rôles, validation, annulation, historique immuable, demandes simultanées |
 | `server/test/api.test.ts` | 10 | Codes HTTP des routes métier (201, 400, 401, 403, 404, 409), export CSV, `GET /api/me` (profil, quota, réservations actives), `GET /api/resources/:id/busy` (créneaux sans l'identité des autres) ; chaque test prépare ses propres données |
 | `server/test/auth.test.ts` | 25 | Mots de passe (scrypt, hash corrompu), jetons (expiration à 2 h pile, falsifié, `alg: none`, autre clé), connexion, corps trop gros (413), routes protégées, migration des comptes existants sans en créer |
-| `client/test/time.test.ts` | 16 | Heures locales → ISO, lendemain, changement d'heure, mêmes limites que le serveur (fuseau Europe/Paris) |
+| `client/test/time.test.ts` | 39 | Heures locales → ISO (dont décalages négatifs et à la demi-heure), lendemain, changement d'heure, mêmes limites que le serveur, formats d'affichage (jour, heure, durée, créneau sur deux jours), date du jour sur horloge simulée (fuseau Europe/Paris) |
 
 Lancer un seul fichier : `npx vitest run test/auth.test.ts` depuis `server/`.
 

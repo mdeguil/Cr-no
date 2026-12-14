@@ -115,3 +115,34 @@ describe('GET /api/resources/:id/busy', () => {
     expect((await unknown.json()).error).toBe('unknown_resource');
   });
 });
+
+describe('POST /api/reservations/:id/reject', () => {
+  // T-23. Amphi 1 (id 3, sur validation) le 15/12 : ni la ressource ni le jour des autres tests.
+  // Bob : une demande refusée ne compte pas dans son quota, les autres tests de Bob ne sont pas gênés.
+  const request = async (hour: string) => {
+    const slot = { resourceId: 3, start: `2026-12-15T${hour}:00+01:00`, end: `2026-12-15T${hour.slice(0, 2)}:30:00+01:00` };
+    const r = await call('/api/reservations', 2, 'POST', slot);
+    expect(r.status).toBe(201);
+    return (await r.json()).id as number;
+  };
+  const listed = async (id: number) =>
+    ((await (await call('/api/reservations', 2)).json()) as { id: number; reason: string | null }[]).find((r) => r.id === id);
+
+  it('le motif est renvoyé au gestionnaire et visible par le demandeur', async () => {
+    const id = await request('09:00');
+    const r = await call(`/api/reservations/${id}/reject`, 4, 'POST', { reason: 'Salle en travaux' });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ id, status: 'rejected', reason: 'Salle en travaux' });
+    expect(await listed(id)).toMatchObject({ status: 'rejected', reason: 'Salle en travaux' });
+  });
+  it('sans motif : reason null', async () => {
+    const id = await request('10:00');
+    expect((await call(`/api/reservations/${id}/reject`, 4, 'POST', {})).status).toBe(200);
+    expect((await listed(id))?.reason).toBeNull();
+  });
+  it('motif tronqué à 200 caractères', async () => {
+    const id = await request('11:00');
+    await call(`/api/reservations/${id}/reject`, 4, 'POST', { reason: 'x'.repeat(250) });
+    expect((await listed(id))?.reason).toBe('x'.repeat(200));
+  });
+});

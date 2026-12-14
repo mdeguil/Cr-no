@@ -7,7 +7,11 @@ import {
 
 export interface User { id: number; name: string; role: Role; login: string | null }
 export interface Resource { id: number; name: string; kind: string; requires_validation: number; teacher_only: number; active: number }
-export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status }
+export interface Reservation {
+  id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status;
+  /** Motif donné par le gestionnaire si la demande est refusée ; null sinon, ou si aucun motif n'a été donné. */
+  reason: string | null;
+}
 export type Clock = () => number;
 
 const BUSY_WINDOW_MAX_MS = 8 * 24 * 60 * 60 * 1000;
@@ -18,6 +22,18 @@ const ACTIVE = `('pending','confirmed')`;
 
 /** Colonnes publiques d'un utilisateur : password_hash n'est JAMAIS lu par les requêtes qui alimentent l'API. */
 const USER_COLS = 'id, name, role, login';
+
+/** Note inscrite dans l'historique quand le gestionnaire refuse sans donner de motif. */
+const DEFAULT_REJECT_NOTE = 'Refus';
+
+/**
+ * Colonnes d'une réservation, plus son motif de refus. Le motif n'est pas recopié dans reservations :
+ * il est lu dans l'historique (non modifiable), qui reste la seule source. Sans motif donné : null.
+ * Un refus est définitif : une réservation a au plus une ligne « rejected », et aucune si elle n'est pas refusée.
+ */
+const RESERVATION_COLS = `r.*, NULLIF((
+  SELECT h.note FROM history h WHERE h.reservation_id = r.id AND h.to_status = 'rejected' LIMIT 1
+), '${DEFAULT_REJECT_NOTE}') AS reason`;
 
 export class Service {
   constructor(private db: Db, private now: Clock = Date.now) {}
@@ -48,7 +64,7 @@ export class Service {
   }
 
   private getReservation(id: number): Reservation {
-    const r = this.db.prepare('SELECT * FROM reservations WHERE id = ?').get(id) as Reservation | undefined;
+    const r = this.db.prepare(`SELECT ${RESERVATION_COLS} FROM reservations r WHERE r.id = ?`).get(id) as Reservation | undefined;
     if (!r) throw new RuleError('unknown_reservation', 'Réservation inconnue', 404);
     return r;
   }
@@ -109,7 +125,10 @@ export class Service {
   }
 
   approve(managerId: number, id: number) { return this.decide(managerId, id, 'confirmed', 'Validation'); }
-  reject(managerId: number, id: number, reason = 'Refus') { return this.decide(managerId, id, 'rejected', reason); }
+  /** Motif absent, vide ou blanc : l'historique note « Refus » et le demandeur voit « aucun motif ». */
+  reject(managerId: number, id: number, reason?: string) {
+    return this.decide(managerId, id, 'rejected', reason?.trim() || DEFAULT_REJECT_NOTE);
+  }
 
   cancel(userId: number, id: number): Reservation {
     return this.tx(() => {
@@ -185,8 +204,8 @@ export class Service {
   listReservations(userId: number): Reservation[] {
     const u = this.getUser(userId);
     const sql = u.role === 'manager'
-      ? 'SELECT * FROM reservations ORDER BY start_ms'
-      : 'SELECT * FROM reservations WHERE user_id = ? ORDER BY start_ms';
+      ? `SELECT ${RESERVATION_COLS} FROM reservations r ORDER BY r.start_ms`
+      : `SELECT ${RESERVATION_COLS} FROM reservations r WHERE r.user_id = ? ORDER BY r.start_ms`;
     const st = this.db.prepare(sql);
     return (u.role === 'manager' ? st.all() : st.all(userId)) as unknown as Reservation[];
   }

@@ -279,3 +279,47 @@ describe('lecture pour l\'interface (T-11)', () => {
     expect(code(() => svc.busySlots(BOB, 999, D(10, 0), D(11, 0)))).toBe('unknown_resource');
   });
 });
+
+describe('motif de refus visible par le demandeur (T-23)', () => {
+  const mine = (userId: number, id: number) => svc.listReservations(userId).find((r) => r.id === id)!;
+
+  it('le demandeur voit le motif donné par le gestionnaire', () => {
+    const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    expect(svc.reject(DURAND, p.id, 'Salle en travaux').reason).toBe('Salle en travaux');
+    expect(mine(ALICE, p.id)).toMatchObject({ status: 'rejected', reason: 'Salle en travaux' });
+  });
+  it('le gestionnaire voit aussi le motif dans la liste complète', () => {
+    const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    svc.reject(DURAND, p.id, 'Examen ce jour-là');
+    expect(mine(DURAND, p.id).reason).toBe('Examen ce jour-là');
+  });
+  it('motif retiré des espaces autour', () => {
+    const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    svc.reject(DURAND, p.id, '  Salle en travaux  ');
+    expect(mine(ALICE, p.id).reason).toBe('Salle en travaux');
+  });
+  it('refus sans motif (absent, vide ou blanc) : reason null, et l’historique garde « Refus »', () => {
+    for (const given of [undefined, '', '   ']) {
+      const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+      svc.reject(DURAND, p.id, given);
+      expect(mine(ALICE, p.id).reason).toBeNull();
+      const h = svc.history(DURAND) as { reservation_id: number; to_status: string; note: string }[];
+      expect(h.filter((x) => x.reservation_id === p.id).at(-1)).toMatchObject({ to_status: 'rejected', note: 'Refus' });
+    }
+  });
+  it('une réservation qui n’est pas refusée n’a pas de motif', () => {
+    const pending = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    const confirmed = svc.request(BOB, A101, D(10, 9), D(10, 10));
+    const approved = svc.request(MARTIN, TP, D(10, 9), D(10, 10));
+    svc.approve(DURAND, approved.id);
+    const cancelled = svc.request(MARTIN, A101, D(11, 9), D(11, 10));
+    svc.cancel(MARTIN, cancelled.id);
+    for (const r of [pending, confirmed, approved, cancelled]) expect(mine(DURAND, r.id).reason).toBeNull();
+  });
+  it('le motif ne fuit pas dans les créneaux occupés montrés aux autres', () => {
+    const p = svc.request(ALICE, AMPHI, D(10, 9), D(10, 10));
+    svc.reject(DURAND, p.id, 'Confidentiel');
+    svc.request(BOB, AMPHI, D(10, 11), D(10, 12));
+    expect(JSON.stringify(svc.busySlots(BOB, AMPHI, D(10, 0), D(11, 0)))).not.toContain('Confidentiel');
+  });
+});

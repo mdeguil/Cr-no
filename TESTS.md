@@ -70,13 +70,13 @@ npm run dev:client
 npm test
 ```
 
-123 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
+132 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | `server/test/rules.test.ts` | 15 | Règles pures : chevauchement `[début, fin[`, durée, dates avec fuseau, délai d'annulation, quota par rôle (2, 5, 0), droit de réserver (pas le gestionnaire) |
-| `server/test/service.test.ts` | 34 | Cas d'usage avec horloge figée : quotas, rôles, validation, annulation, historique immuable, demandes simultanées |
-| `server/test/api.test.ts` | 10 | Codes HTTP des routes métier (201, 400, 401, 403, 404, 409), export CSV, `GET /api/me` (profil, quota, réservations actives), `GET /api/resources/:id/busy` (créneaux sans l'identité des autres) ; chaque test prépare ses propres données |
+| `server/test/service.test.ts` | 40 | Cas d'usage avec horloge figée : quotas, rôles, validation, annulation, historique immuable, demandes simultanées, motif de refus visible par le demandeur |
+| `server/test/api.test.ts` | 13 | Codes HTTP des routes métier (201, 400, 401, 403, 404, 409), export CSV, `GET /api/me` (profil, quota, réservations actives), `GET /api/resources/:id/busy` (créneaux sans l'identité des autres), motif de refus (renvoyé, absent, tronqué à 200 caractères) ; chaque test prépare ses propres données |
 | `server/test/auth.test.ts` | 25 | Mots de passe (scrypt, hash corrompu), jetons (expiration à 2 h pile, falsifié, `alg: none`, autre clé), connexion, corps trop gros (413), routes protégées, migration des comptes existants sans en créer |
 | `client/test/time.test.ts` | 39 | Heures locales → ISO (dont décalages négatifs et à la demi-heure), lendemain, changement d'heure, mêmes limites que le serveur, formats d'affichage (jour, heure, durée, créneau sur deux jours), date du jour sur horloge simulée (fuseau Europe/Paris) |
 
@@ -133,7 +133,7 @@ date à plus de 24 h. Les identifiants (C-1, E-1…) servent à signaler un éca
 |---|---|---|
 | G-1 | Se connecter | Page « À traiter » avec les demandes en attente (après E-4 et P-2 : deux demandes). Pas d'onglet « Réserver » : le gestionnaire valide, il ne réserve pas |
 | G-2 | Valider la demande de Mme Martin | Elle passe « Confirmée » ; côté Martin, après rechargement, aussi |
-| G-3 | Refuser la demande d'Alice avec un motif | Elle passe « Refusée » ; le motif figure dans l'Historique |
+| G-3 | Refuser la demande d'Alice avec un motif | Elle passe « Refusée » ; le motif figure dans l'Historique, et chez Alice (Mes réservations, après rechargement) sous « Motif du refus ». Sans motif : « Refusée sans motif précisé. » |
 | G-4 | Onglet Utilisateurs : passer Bob en Enseignant·e | Bob, **sans se reconnecter**, voit au rechargement suivant son nouveau rôle, un quota de 5 et la Salle TP Réseau (le rôle est relu en base à chaque requête) |
 | G-5 | Onglet Utilisateurs : sa propre ligne | Pas de sélecteur : on ne peut pas changer son propre rôle, il reste toujours un gestionnaire |
 | G-6 | Onglet Ressources : ajouter « Salle B204 » | Elle apparaît dans la liste et chez les étudiants. Un nom déjà pris est refusé |

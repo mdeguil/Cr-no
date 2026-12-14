@@ -5,7 +5,7 @@
 - Refus des chevauchements sur une même ressource ; créneaux bout à bout acceptés.
 - Quotas de réservations actives : 2 (étudiant), 5 (enseignant). Annulation, refus et réservations terminées libèrent le quota.
 - Salles de TP réservées aux enseignants.
-- Validation et refus (avec motif) par le gestionnaire, uniquement sur les demandes en attente.
+- Validation et refus (avec motif) par le gestionnaire, uniquement sur les demandes en attente. Le demandeur voit le motif du refus (lu dans l'historique).
 - Annulation par le demandeur jusqu'à 24 h avant le début.
 - Historique non modifiable, garanti par la base (triggers), y compris les validations automatiques (acteur « système »).
 - Cas limites : durée nulle ou négative, créneau à cheval sur minuit, changement d'heure, deux demandes simultanées, changement de rôle.
@@ -27,7 +27,6 @@
 - Pas de suppression ni de désactivation de ressource depuis l'interface (la colonne `active` existe en base).
 - Le changement de rôle d'un utilisateur n'est pas inscrit dans l'historique (l'historique ne trace que les réservations).
 - Un utilisateur rétrogradé garde des réservations au-delà de son nouveau quota ou sur des salles de TP (choix assumé, à discuter).
-- Pas de motif de refus visible côté étudiant (seulement dans l'historique du gestionnaire).
 - `node:sqlite` est encore expérimental dans Node 24.
 
 ## Ce qui reste à faire

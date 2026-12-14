@@ -70,7 +70,7 @@ Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`
 | `GET /api/reservations` | tous | Ses réservations ; toutes pour le gestionnaire |
 | `POST /api/reservations` | étudiant, enseignant | `{ resourceId, start, end }` → réservation confirmée ou en attente |
 | `POST /api/reservations/:id/approve` | gestionnaire | Valider une demande en attente |
-| `POST /api/reservations/:id/reject` | gestionnaire | Refuser, `{ reason }` facultatif |
+| `POST /api/reservations/:id/reject` | gestionnaire | Refuser, `{ reason }` facultatif (200 caractères), visible par le demandeur |
 | `POST /api/reservations/:id/cancel` | demandeur | Annuler jusqu'à 24 h avant le début |
 | `GET /api/reservations/export.csv` | tous | Export CSV (mêmes réservations que la liste) |
 | `GET /api/history` | gestionnaire | Historique complet, non modifiable |
@@ -81,8 +81,8 @@ Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`
 ```powershell
 npm test
 ```
-123 tests (Vitest), lancés pour le serveur puis pour le client :
-- serveur (84) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
+132 tests (Vitest), lancés pour le serveur puis pour le client :
+- serveur (93) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
 - client (39, `client/test/time.test.ts`, fuseau Europe/Paris) : heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, limites identiques à celles du serveur, et formats d'affichage (jours, heures, durées).
 
 ## Règles métier implémentées
@@ -109,7 +109,7 @@ Pensée pour être comprise sans explication :
 - **Réserver** en trois étapes (quoi, quand, vérifier). Une réglette 0 h–24 h montre les créneaux déjà pris (hachurés, sans le nom des autres) et surligne en jaune le créneau demandé, en rouge s'il chevauche. Le conflit est signalé **avant** l'envoi ; le serveur reste l'arbitre.
 - Une fin avant le début signifie « le lendemain » (créneau à cheval sur minuit), et la durée est toujours affichée.
 - Le quota restant est visible ; « Annuler » n'apparaît que tant que c'est possible, avec l'échéance exacte.
-- Le gestionnaire arrive sur ses **demandes à traiter**, avec motif de refus saisi dans la page.
+- Le gestionnaire arrive sur ses **demandes à traiter**, avec motif de refus saisi dans la page. Le demandeur voit ce motif dans « Mes réservations ».
 - Police Atkinson Hyperlegible (conçue pour la lisibilité), servie localement : aucune requête vers un service tiers.
 
 ## Structure

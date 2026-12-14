@@ -79,9 +79,18 @@ export function MyReservations({ me, reservations, resources, onChange, onBook }
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-line bg-white">
           {past.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[15px]">
-              <span><strong>{name(r.resource_id)}</strong> <span className="font-mono text-ink-2">{fmtDateTime(r.start_ms)}</span></span>
-              <StatusBadge status={r.status} />
+            <li key={r.id} className="px-4 py-3 text-[15px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{name(r.resource_id)}</strong> <span className="font-mono text-ink-2">{fmtDateTime(r.start_ms)}</span></span>
+                <StatusBadge status={r.status} />
+              </div>
+              {r.status === 'rejected' && (
+                <p className="mt-1 text-[14px] text-ink-2">
+                  {r.reason
+                    ? <>Motif du refus : <q className="text-ink">{r.reason}</q></>
+                    : 'Refusée sans motif précisé.'}
+                </p>
+              )}
             </li>
           ))}
         </ul>

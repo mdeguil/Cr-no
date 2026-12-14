@@ -3,7 +3,7 @@ export type Status = 'pending' | 'confirmed' | 'rejected' | 'cancelled';
 export interface User { id: number; name: string; role: Role; login: string | null }
 export interface Me { user: User; quota: number; active: number }
 export interface Resource { id: number; name: string; kind: 'room' | 'equipment'; requires_validation: number; teacher_only: number; active: number }
-export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status }
+export interface Reservation { id: number; resource_id: number; user_id: number; start_ms: number; end_ms: number; status: Status; reason: string | null }
 export interface Busy { start_ms: number; end_ms: number; status: Status; mine: boolean }
 export interface HistoryEntry { id: number; reservation_id: number; at_ms: number; actor_id: number | null; actor_role: string; from_status: Status | null; to_status: Status; note: string | null }
 

@@ -75,7 +75,7 @@ un code dont la forme est attendue : T-20 (tests de deux règles pures, 15 → 2
 45 → 10 min, 22 %).
 
 **L'écart se réduit dès que nous vérifions.** De T-01 à T-07, nous mesurions surtout la génération : relecture,
-verdicts et tests de fiabilité n'existaient pas encore (les verdicts sont toujours « à remplir » dans le carnet).
+verdicts et tests de fiabilité n'existaient pas encore (leurs verdicts n'ont été remplis qu'à la fin).
 À partir de T-08, les tests et notre validation sont faits à chaque ticket, et une relecture externe s'y ajoute
 souvent (le carnet en note le verdict pour T-08, T-12, T-14 à T-16, T-18, T-19 et T-21) : le rapport monte de 30 %
 à 47 %. Parmi les tickets les plus proches de leur estimation, on trouve ceux où il fallait vérifier dans le
@@ -105,8 +105,8 @@ une partie est repassée dans la vérification, et c'est elle qu'il faudrait mie
   c'est le ticket le plus long, et la relecture y a trouvé un vrai bug (section 2).
 - **Estimer nous-mêmes avant de lancer l'IA,** et noter séparément le temps de génération et le temps de
   vérification (voir la section 4).
-- **Remplir le carnet au fil de l'eau.** Les verdicts « accepté / corrigé / rejeté » sont restés à remplir pour la
-  plupart des tickets : écrits sur le moment, ils auraient été plus justes que reconstruits à la fin.
+- **Remplir le carnet au fil de l'eau.** Les verdicts « accepté / corrigé / rejeté » n'ont été remplis qu'à la
+  fin, pour presque tous les tickets : écrits sur le moment, ils auraient été plus justes que reconstruits après coup.
 
 ## 6. Y a-t-il des parties de votre dépôt que vous ne savez pas expliquer ? Lesquelles ?
 

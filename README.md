@@ -143,4 +143,4 @@ Le projet est développé avec Claude Code, par petits tickets (un ticket, un pl
 - Sous-agent `code-reviewer` (`.claude/agents/code-reviewer.md`) : relit le diff indexé dans un contexte vierge, sur un autre modèle que l'auteur, et rend OK / À CORRIGER / BLOQUANT.
 - [CARNET.md](CARNET.md) : une ligne par ticket (outil et modèle, demande, verdict et raison, temps, commit), y compris les erreurs de l'IA et ce que la relecture a fait corriger.
 
-Voir aussi [TESTS.md](TESTS.md) (comptes et scénarios de test) et [NOTE.md](NOTE.md) (état du projet).
+Voir aussi [TESTS.md](TESTS.md) (comptes et scénarios de test), [NOTE.md](NOTE.md) (état du projet) et [BILAN.md](BILAN.md) (bilan critique).

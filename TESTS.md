@@ -70,7 +70,7 @@ npm run dev:client
 npm test
 ```
 
-137 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
+145 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -80,6 +80,7 @@ npm test
 | `server/test/auth.test.ts` | 25 | Mots de passe (scrypt, hash corrompu), jetons (expiration à 2 h pile, falsifié, `alg: none`, autre clé), connexion, corps trop gros (413), routes protégées, migration des comptes existants sans en créer |
 | `client/test/time.test.ts` | 39 | Heures locales → ISO (dont décalages négatifs et à la demi-heure), lendemain, changement d'heure, mêmes limites que le serveur, formats d'affichage (jour, heure, durée, créneau sur deux jours), date du jour sur horloge simulée (fuseau Europe/Paris) |
 | `client/test/resources.test.ts` | 5 | Ressources confirmées sans validation (actives seulement, tri à la française) et liste en français « A, B et C » |
+| `client/test/autoRefresh.test.ts` | 8 | Rechargement automatique sur horloge simulée : toutes les 30 s si la page est visible, aucun si elle est cachée, immédiat au retour (visibilité, focus), pas de doublon à moins de 2 s, arrêt complet |
 
 Lancer un seul fichier : `npx vitest run test/auth.test.ts` depuis `server/`.
 
@@ -140,6 +141,7 @@ date à plus de 24 h. Les identifiants (C-1, E-1…) servent à signaler un éca
 | G-6 | Onglet Ressources : ajouter « Salle B204 » | Elle apparaît dans la liste et chez les étudiants. Un nom déjà pris est refusé |
 | G-7 | Onglet Historique | Chaque demande, validation (y compris automatique, acteur « système »), refus et annulation, dans l'ordre |
 | G-8 | Onglet Réservations : Exporter en CSV | Toutes les réservations, de tous les utilisateurs |
+| G-9 | Durand connecté sur « À traiter » ; dans un **autre navigateur** (ou une fenêtre privée), Alice demande l'Amphi 1 dans plus de 24 h. Ne pas recharger la page de Durand | La demande apparaît chez Durand en 30 s au plus, ou tout de suite en revenant sur sa fenêtre ; le compteur « À traiter » augmente. Une demande sur Salle A101 ou Vidéoprojecteur n'y apparaît pas (confirmée sans validation) |
 
 ## 5. Appels directs à l'API
 
@@ -183,4 +185,5 @@ Avec PowerShell, une réponse d'erreur lève une exception ; le code se lit dans
 - Se déconnecter efface le jeton du navigateur, mais le serveur ne garde pas de liste de jetons révoqués :
   un jeton copié ailleurs resterait valable jusqu'à son expiration (2 h).
 - Pas de création de compte ni de changement de mot de passe depuis l'interface.
+- Pas de temps réel : une demande d'un autre compte apparaît au prochain rechargement automatique (30 s au plus, ou au retour sur la page).
 - Les composants React ne sont pas testés automatiquement : les scénarios ci-dessus servent de recette.

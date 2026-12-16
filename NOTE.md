@@ -23,6 +23,7 @@
 - Pas de limitation des tentatives de connexion (un mot de passe peut être essayé en boucle). Le hachage scrypt est synchrone : une rafale de connexions ralentit tout le serveur.
 - Pas de révocation côté serveur : se déconnecter efface le jeton du navigateur, mais un jeton copié reste valable jusqu'à son expiration (2 h).
 - Pas de création de compte ni de changement de mot de passe : seuls les comptes de démonstration ont un mot de passe.
+- Pas de temps réel : l'interface se recharge toutes les 30 s et au retour sur la page (T-25). Une demande peut donc mettre jusqu'à 30 s à apparaître chez le gestionnaire.
 - Jeton lisible par le JavaScript de la page (`sessionStorage`) : une faille XSS permettrait de le voler. React échappe le texte affiché, mais un cookie `HttpOnly` serait plus sûr.
 - Pas de suppression ni de désactivation de ressource depuis l'interface (la colonne `active` existe en base).
 - Le changement de rôle d'un utilisateur n'est pas inscrit dans l'historique (l'historique ne trace que les réservations).

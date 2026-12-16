@@ -3,6 +3,7 @@ import {
   api, ApiError, hasSession, login, logout, onSessionExpired,
   type HistoryEntry, type Me, type Reservation, type Resource, type User,
 } from './api';
+import { startAutoRefresh } from './autoRefresh';
 import { AllReservations, History, Resources, Users } from './pages/Admin';
 import { Book } from './pages/Book';
 import { MyReservations } from './pages/MyReservations';
@@ -29,6 +30,9 @@ function Shell() {
   // Numéro de session : incrémenté à chaque connexion et déconnexion. Une réponse arrivée après coup
   // (chargement lancé par le compte précédent) est ignorée au lieu de réafficher ses données.
   const session = useRef(0);
+  // Numéro de chargement : avec le rechargement automatique, deux chargements peuvent se croiser.
+  // Seul le plus récent est appliqué, une réponse plus ancienne arrivée après lui est ignorée.
+  const loadSeq = useRef(0);
 
   const signOut = useCallback((message: string | null) => {
     session.current++;
@@ -42,10 +46,12 @@ function Shell() {
   // Jeton expiré ou refusé pendant l'utilisation : retour à la connexion, avec l'explication.
   useEffect(() => onSessionExpired(() => signOut('Votre session a expiré. Reconnectez-vous pour continuer.')), [signOut]);
 
-  const refresh = useCallback(async () => {
+  /** quiet : rechargement en arrière-plan, sans message d'erreur (on garde les données affichées). */
+  const load = useCallback(async (quiet: boolean) => {
     if (!signedIn) return;
     const current = session.current;
-    setLoadError(null);
+    const seq = ++loadSeq.current;
+    if (!quiet) setLoadError(null);
     try {
       const m = await api<Me>('/me');
       // La liste des comptes et l'historique ne sont servis qu'au gestionnaire.
@@ -57,17 +63,27 @@ function Shell() {
         manager ? api<HistoryEntry[]>('/history') : [],
       ]);
       if (current !== session.current) return; // session terminée pendant le chargement
+      if (seq !== loadSeq.current) return; // un chargement plus récent a été lancé entre-temps
       // Tout est appliqué d'un coup : jamais le profil d'un compte avec les données d'un autre.
       setMe(m); setResources(rs); setReservations(rv); setUsers(us); setHistory(hs);
     } catch (e) {
-      if (current !== session.current) return;
+      if (current !== session.current || seq !== loadSeq.current) return;
       if (e instanceof ApiError && e.status === 401) return; // déjà renvoyé à la connexion
+      if (quiet) return;
       setLoadError((e as Error).message);
       toast(false, (e as Error).message);
     }
   }, [signedIn, toast]);
 
+  const refresh = useCallback(() => load(false), [load]);
+
   useEffect(() => { refresh(); }, [refresh]);
+
+  // Les demandes des autres comptes apparaissent sans F5 : toutes les 30 s et au retour sur la page.
+  useEffect(() => {
+    if (!signedIn) return;
+    return startAutoRefresh(() => { load(true); }, { doc: document, win: window });
+  }, [signedIn, load]);
 
   if (!signedIn) {
     return <Login notice={notice} onSignedIn={() => { session.current++; setNotice(null); setPage(null); setSignedIn(true); }} />;
@@ -127,7 +143,7 @@ function Shell() {
           <ul className="flex gap-1">
             {tabs.map((t) => (
               <li key={t.id}>
-                <button aria-current={current === t.id ? 'page' : undefined} onClick={() => setPage(t.id)}
+                <button aria-current={current === t.id ? 'page' : undefined} onClick={() => { setPage(t.id); refresh(); }}
                   className={`flex items-center gap-2 whitespace-nowrap border-b-[3px] px-3 pb-3 pt-1 text-[15px] font-semibold transition-colors
                     ${current === t.id ? 'border-ink text-ink' : 'border-transparent text-ink-2 hover:text-ink'}`}>
                   {t.label}

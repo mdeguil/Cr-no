@@ -81,9 +81,9 @@ Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`
 ```powershell
 npm test
 ```
-137 tests (Vitest), lancés pour le serveur puis pour le client :
+145 tests (Vitest), lancés pour le serveur puis pour le client :
 - serveur (93) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
-- client (44, fuseau Europe/Paris) : `time.test.ts` (39) pour heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, limites identiques à celles du serveur, et formats d'affichage (jours, heures, durées) ; `resources.test.ts` (5) pour la liste des ressources confirmées sans validation.
+- client (52, fuseau Europe/Paris) : `time.test.ts` (39) pour heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, limites identiques à celles du serveur, et formats d'affichage (jours, heures, durées) ; `resources.test.ts` (5) pour la liste des ressources confirmées sans validation ; `autoRefresh.test.ts` (8, horloge simulée) pour le rechargement automatique.
 
 ## Règles métier implémentées
 | Règle | Où | Tests |
@@ -109,6 +109,7 @@ Pensée pour être comprise sans explication :
 - **Réserver** en trois étapes (quoi, quand, vérifier). Une réglette 0 h–24 h montre les créneaux déjà pris (hachurés, sans le nom des autres) et surligne en jaune le créneau demandé, en rouge s'il chevauche. Le conflit est signalé **avant** l'envoi ; le serveur reste l'arbitre.
 - Une fin avant le début signifie « le lendemain » (créneau à cheval sur minuit), et la durée est toujours affichée.
 - Le quota restant est visible ; « Annuler » n'apparaît que tant que c'est possible, avec l'échéance exacte.
+- Les données se rechargent seules : toutes les 30 s tant que la page est visible, au retour sur la page ou la fenêtre, et à chaque changement d'onglet. Une demande d'Alice apparaît donc chez le gestionnaire sans recharger la page.
 - Le gestionnaire arrive sur ses **demandes à traiter**, avec motif de refus saisi dans la page. Le demandeur voit ce motif dans « Mes réservations ».
 - Police Atkinson Hyperlegible (conçue pour la lisibilité), servie localement : aucune requête vers un service tiers.
 
@@ -125,6 +126,7 @@ client/src/pages/            Réserver, Mes réservations, À traiter, pages ges
 client/src/Timeline.tsx      réglette horaire des créneaux occupés
 client/src/time.ts           heures locales → ISO avec fuseau, formats
 client/src/resources.ts      ressources confirmées sans validation, liste en français
+client/src/autoRefresh.ts    rechargement automatique (30 s, retour sur la page)
 client/src/ui.tsx            boutons, statuts, messages, confirmation
 ```
 ## Limites connues

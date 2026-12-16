@@ -70,7 +70,7 @@ npm run dev:client
 npm test
 ```
 
-132 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
+137 tests (Vitest), serveur puis client. Ils ne touchent jamais `reservations.db` : chaque test part d'une base en mémoire.
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -79,6 +79,7 @@ npm test
 | `server/test/api.test.ts` | 13 | Codes HTTP des routes métier (201, 400, 401, 403, 404, 409), export CSV, `GET /api/me` (profil, quota, réservations actives), `GET /api/resources/:id/busy` (créneaux sans l'identité des autres), motif de refus (renvoyé, absent, tronqué à 200 caractères) ; chaque test prépare ses propres données |
 | `server/test/auth.test.ts` | 25 | Mots de passe (scrypt, hash corrompu), jetons (expiration à 2 h pile, falsifié, `alg: none`, autre clé), connexion, corps trop gros (413), routes protégées, migration des comptes existants sans en créer |
 | `client/test/time.test.ts` | 39 | Heures locales → ISO (dont décalages négatifs et à la demi-heure), lendemain, changement d'heure, mêmes limites que le serveur, formats d'affichage (jour, heure, durée, créneau sur deux jours), date du jour sur horloge simulée (fuseau Europe/Paris) |
+| `client/test/resources.test.ts` | 5 | Ressources confirmées sans validation (actives seulement, tri à la française) et liste en français « A, B et C » |
 
 Lancer un seul fichier : `npx vitest run test/auth.test.ts` depuis `server/`.
 
@@ -131,7 +132,7 @@ date à plus de 24 h. Les identifiants (C-1, E-1…) servent à signaler un éca
 
 | # | Étapes | Résultat attendu |
 |---|---|---|
-| G-1 | Se connecter | Page « À traiter » avec les demandes en attente (après E-4 et P-2 : deux demandes). Pas d'onglet « Réserver » : le gestionnaire valide, il ne réserve pas |
+| G-1 | Se connecter | Page « À traiter » avec les demandes en attente (après E-4 et P-2 : deux demandes). En dessous : « Les réservations de Salle A101 et Vidéoprojecteur sont confirmées sans validation », avec un lien vers Réservations. Pas d'onglet « Réserver » : le gestionnaire valide, il ne réserve pas |
 | G-2 | Valider la demande de Mme Martin | Elle passe « Confirmée » ; côté Martin, après rechargement, aussi |
 | G-3 | Refuser la demande d'Alice avec un motif | Elle passe « Refusée » ; le motif figure dans l'Historique, et chez Alice (Mes réservations, après rechargement) sous « Motif du refus ». Sans motif : « Refusée sans motif précisé. » |
 | G-4 | Onglet Utilisateurs : passer Bob en Enseignant·e | Bob, **sans se reconnecter**, voit au rechargement suivant son nouveau rôle, un quota de 5 et la Salle TP Réseau (le rôle est relu en base à chaque requête) |

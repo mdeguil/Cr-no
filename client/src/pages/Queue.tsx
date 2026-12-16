@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { api, type Reservation, type Resource, type User } from '../api';
+import { autoConfirmedNames, joinFr } from '../resources';
 import { fmtDateTime, fmtDuration, fmtHours, fmtLongDay } from '../time';
 import { Button, Empty, Initials, PageTitle, RoleTag, useToast } from '../ui';
 import { DateTile } from './MyReservations';
 
 /** Le travail principal du gestionnaire : traiter les demandes en attente, les plus proches d'abord. */
-export function Queue({ me, users, resources, reservations, onChange }: {
-  me: User; users: User[]; resources: Resource[]; reservations: Reservation[]; onChange: () => void;
+export function Queue({ me, users, resources, reservations, onChange, onShowAll }: {
+  me: User; users: User[]; resources: Resource[]; reservations: Reservation[]; onChange: () => void; onShowAll: () => void;
 }) {
   const toast = useToast();
   const [refusing, setRefusing] = useState<number | null>(null);
@@ -14,6 +15,7 @@ export function Queue({ me, users, resources, reservations, onChange }: {
   const now = Date.now();
   const pending = reservations.filter((r) => r.status === 'pending').sort((a, b) => a.start_ms - b.start_ms);
   const resName = (id: number) => resources.find((r) => r.id === id)?.name ?? `Ressource ${id}`;
+  const auto = autoConfirmedNames(resources);
 
   async function decide(r: Reservation, action: 'approve' | 'reject') {
     try {
@@ -67,7 +69,7 @@ export function Queue({ me, users, resources, reservations, onChange }: {
                 {refusing === r.id && (
                   <form className="mt-4 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); decide(r, 'reject'); }}>
                     <label className="block text-[14px] font-semibold text-ink-2">
-                      Motif du refus <span className="font-normal">(facultatif, conservé dans l’historique)</span>
+                      Motif du refus <span className="font-normal">(facultatif, montré au demandeur)</span>
                       <input autoFocus maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)}
                         placeholder="Ex. : salle en travaux ce jour-là"
                         className="mt-1 block min-h-11 w-full rounded-lg border border-line px-3 text-[16px] text-ink focus:border-ink" />
@@ -82,6 +84,14 @@ export function Queue({ me, users, resources, reservations, onChange }: {
             );
           })}
         </ul>
+      )}
+      {auto.length > 0 && (
+        <p className="mt-6 text-[14px] text-ink-2">
+          Les réservations de {joinFr(auto)} sont confirmées sans validation : elles n’arrivent pas ici.{' '}
+          <button type="button" onClick={onShowAll} className="font-semibold text-ink underline underline-offset-2">
+            Les retrouver dans Réservations
+          </button>
+        </p>
       )}
     </>
   );

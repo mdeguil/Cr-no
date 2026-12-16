@@ -17,7 +17,7 @@
 
 ## Ce qui fonctionne mais n'est vérifié qu'à la main
 - L'écran de connexion (T-15) : erreur générique, retour à la connexion quand le jeton est refusé, déconnexion, vérifiés dans le navigateur. Scénarios de recette dans `TESTS.md`.
-- L'interface React (refonte T-12) : parcours vérifiés dans le navigateur, en largeur mobile : demande à cheval sur minuit, quota mis à jour, conflit affiché avant envoi (bouton désactivé), file « À traiter », refus avec motif, historique lisible. La logique d'heures et les formats d'affichage du front (`time.ts`) sont testés (39 tests) ; les composants React ne le sont pas.
+- L'interface React (refonte T-12) : parcours vérifiés dans le navigateur, en largeur mobile : demande à cheval sur minuit, quota mis à jour, conflit affiché avant envoi (bouton désactivé), file « À traiter », refus avec motif, historique lisible. La logique d'heures et les formats d'affichage du front (`time.ts`, 39 tests) et la liste des ressources confirmées sans validation (`resources.ts`, 5 tests) sont testés ; les composants React ne le sont pas.
 
 ## Ce qui ne fonctionne pas ou est limité
 - Pas de limitation des tentatives de connexion (un mot de passe peut être essayé en boucle). Le hachage scrypt est synchrone : une rafale de connexions ralentit tout le serveur.

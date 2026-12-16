@@ -144,7 +144,7 @@ function Shell() {
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         {current === 'book' && <Book me={me} resources={resources} onBooked={() => { refresh(); setPage('mine'); }} />}
         {current === 'mine' && <MyReservations me={me} reservations={reservations} resources={resources} onChange={refresh} onBook={() => setPage('book')} />}
-        {current === 'queue' && <Queue me={me.user} users={users} resources={resources} reservations={reservations} onChange={refresh} />}
+        {current === 'queue' && <Queue me={me.user} users={users} resources={resources} reservations={reservations} onChange={refresh} onShowAll={() => setPage('all')} />}
         {current === 'all' && <AllReservations me={me.user} users={users} resources={resources} reservations={reservations} />}
         {current === 'resources' && <Resources me={me.user} resources={resources} onChange={refresh} />}
         {current === 'users' && <Users me={me.user} users={users} onChange={refresh} />}

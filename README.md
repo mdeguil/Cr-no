@@ -81,9 +81,9 @@ Les erreurs renvoient `{ "error": "<code>", "message": "<texte en français>" }`
 ```powershell
 npm test
 ```
-132 tests (Vitest), lancés pour le serveur puis pour le client :
+137 tests (Vitest), lancés pour le serveur puis pour le client :
 - serveur (93) : règles pures (`rules.test.ts`), cas d'usage avec base en mémoire et horloge figée (`service.test.ts`), API HTTP (`api.test.ts`), authentification et migration des comptes (`auth.test.ts`) ;
-- client (39, `client/test/time.test.ts`, fuseau Europe/Paris) : heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, limites identiques à celles du serveur, et formats d'affichage (jours, heures, durées).
+- client (44, fuseau Europe/Paris) : `time.test.ts` (39) pour heure locale vers ISO, lendemain, changement d'heure, règles de forme du créneau, limites identiques à celles du serveur, et formats d'affichage (jours, heures, durées) ; `resources.test.ts` (5) pour la liste des ressources confirmées sans validation.
 
 ## Règles métier implémentées
 | Règle | Où | Tests |
@@ -124,6 +124,7 @@ client/src/App.tsx           enveloppe : connexion, navigation par rôle
 client/src/pages/            Réserver, Mes réservations, À traiter, pages gestionnaire
 client/src/Timeline.tsx      réglette horaire des créneaux occupés
 client/src/time.ts           heures locales → ISO avec fuseau, formats
+client/src/resources.ts      ressources confirmées sans validation, liste en français
 client/src/ui.tsx            boutons, statuts, messages, confirmation
 ```
 ## Limites connues
